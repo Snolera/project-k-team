@@ -1,0 +1,26 @@
+# dependências
+node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+# testes
+coverage/
+
+# variáveis de ambiente: nunca vão para o Git (doc 5.5)
+.env
+.env*.local
+
+# Supabase CLI (arquivos temporários e projeto ligado)
+supabase/.temp/
+supabase/.branches/
+
+# Vercel
+.vercel/
+
+# sistema
+.DS_Store
+Thumbs.db
+npm-debug.log*

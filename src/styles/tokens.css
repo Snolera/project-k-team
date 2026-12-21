@@ -1,0 +1,78 @@
+/*
+ * Tokens do New-Kanban (design system Turno, tema claro).
+ * Fonte: Design v1/HANDOFF.md, seção 2. Não crie valores soltos nos módulos: use var(--...).
+ *
+ * Breakpoints (variável CSS não funciona dentro de @media, escreva o número direto):
+ *   768px  -> tablet: alvo de toque 44px, colunas lado a lado
+ *   1024px -> desktop
+ */
+:root {
+  /* cor (Turno, tema claro) */
+  --bg: #fffbf8;
+  --surface: #ffffff;
+  --surface-subtle: #fbf0eb;
+  --border: #eadad3;
+  --border-strong: #9c8288;
+  --text: #2b1d22;
+  --text-muted: #6b5359;
+  --primary: #c23b64;
+  --primary-hover: #a3304f;
+  --primary-soft: #fce7ee;
+  --on-primary: #ffffff;
+  --on-primary-soft: #a3304f;
+  --success: #2e6b4a;
+  --success-soft: #e6f2ea;
+  --warning: #8a5300;
+  --warning-soft: #fcefd9;
+  --danger: #b3261e;
+  --danger-soft: #fce8e6;
+  --open: #9c4422;
+  --open-soft: #fdede3;
+  --neutral-soft: #f1ecea;
+
+  /* tipografia */
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-size-caption: 0.75rem;   /* 12, entrelinha 16 */
+  --font-size-small: 0.875rem;    /* 14, entrelinha 20 */
+  --font-size-body: 1rem;         /* 16, entrelinha 24 */
+  --font-size-title-3: 1.25rem;   /* 20, entrelinha 28 */
+  --font-size-title-2: 1.5rem;    /* 24, entrelinha 32 */
+  --font-size-title-1: 1.875rem;  /* 30, entrelinha 38 */
+  --weight-regular: 400;
+  --weight-strong: 600;
+  --weight-bold: 700;
+
+  /* espaço */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* forma e profundidade */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(43, 29, 34, 0.06), 0 1px 3px rgba(43, 29, 34, 0.08);
+  --shadow-md: 0 4px 12px rgba(43, 29, 34, 0.08), 0 2px 4px rgba(43, 29, 34, 0.06);
+  --shadow-lg: 0 12px 32px rgba(43, 29, 34, 0.12);
+
+  /* só do New-Trello: o Turno ainda não define */
+  --scrim: rgba(43, 29, 34, 0.48);
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 250ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --target: 48px;                 /* 44px a partir de 768 */
+  --column-width: 296px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --target: 44px;
+  }
+}
