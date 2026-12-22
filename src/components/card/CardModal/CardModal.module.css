@@ -104,6 +104,10 @@ input.title {
   font-weight: var(--weight-regular);
 }
 
+.archive {
+  align-self: flex-start;
+}
+
 .readTitle {
   overflow: hidden;
   font-size: var(--font-size-title-3);

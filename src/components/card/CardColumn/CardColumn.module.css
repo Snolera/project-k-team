@@ -1,0 +1,35 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.place {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.label {
+  font-size: var(--font-size-small);
+  line-height: 1.4286;
+  font-weight: var(--weight-strong);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.position {
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  line-height: 1.4286;
+  font-variant-numeric: tabular-nums;
+}
+
+.button {
+  flex: none;
+}

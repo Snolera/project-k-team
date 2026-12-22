@@ -13,18 +13,29 @@ import PriorityTag from "../PriorityTag/PriorityTag";
 import styles from "./TaskCard.module.css";
 
 // Resumo do card no quadro (RF13). O botão do título abre o card e, por CSS, cobre a
-// área toda (HANDOFF 4).
-export default function TaskCard({ card, onOpen }) {
+// área toda (HANDOFF 4). `menu` é o "Mover para", outro botão, por cima dessa área.
+// returned: o servidor recusou a mudança de lugar e o card voltou.
+export default function TaskCard({ card, menu, returned = false, onOpen }) {
   const today = useToday();
   const { title, priority, dueDate, completedAt, checklistDone, checklistTotal, imageCount } = card;
 
   return (
-    <article className={styles.card} data-card-id={card.id}>
-      <h3 className={styles.title}>
-        <button type="button" className={styles.open} onClick={() => onOpen(card.id)}>
-          <span className={styles.text}>{title}</span>
-        </button>
-      </h3>
+    <article
+      className={`${styles.card} ${returned ? styles.returned : ""}`}
+      data-card-id={card.id}
+    >
+      <div className={styles.top}>
+        <h3 className={styles.title}>
+          <button type="button" className={styles.open} onClick={() => onOpen(card.id)}>
+            <span className={styles.text}>{title}</span>
+          </button>
+        </h3>
+        {menu && (
+          <div className={styles.menu} data-card-menu>
+            {menu}
+          </div>
+        )}
+      </div>
       <div className={styles.row}>
         <PriorityTag priority={priority} />
         {completedAt && (

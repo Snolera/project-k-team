@@ -1,11 +1,10 @@
-/* Fonte: Design v1/new-trello.css, .nt-card, .nt-card__title e .nt-meta.
-   O respiro à direita diminui na F4, quando entrar o botão "Mover para". */
+/* Fonte: Design v1/new-trello.css, .nt-card, .nt-card__title e .nt-meta. */
 .card {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3);
+  padding: var(--space-1) var(--space-1) var(--space-3) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -22,7 +21,30 @@
   background: var(--bg);
 }
 
+.returned,
+.returned:hover {
+  border-color: var(--danger);
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+/* Fica acima da área clicável do título, que cobre o card inteiro. */
+.menu {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  margin-bottom: calc(-1 * var(--space-3));
+}
+
 .title {
+  flex: 1;
+  min-width: 0;
+  padding-top: var(--space-2);
   font-size: var(--font-size-body);
   line-height: 1.4;
   font-weight: var(--weight-strong);

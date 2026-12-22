@@ -7,12 +7,21 @@ import styles from "./Menu.module.css";
 
 // Menu "⋯". O Radix dá aria-haspopup e aria-expanded ao botão, percorre os
 // itens com as setas, fecha com Esc e devolve o foco ao botão (HANDOFF 4).
-// items: [{ label, onSelect, disabledReason }]
-export default function Menu({ label, items, triggerRef, onCloseAutoFocus }) {
+// items: [{ id?, label, onSelect, disabledReason }]
+// trigger: outro botão no lugar do ícone. title: texto no topo da lista.
+export default function Menu({
+  label,
+  title,
+  items,
+  icon = <MoreIcon />,
+  trigger,
+  triggerRef,
+  onCloseAutoFocus,
+}) {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <IconButton ref={triggerRef} label={label} icon={<MoreIcon />} />
+        {trigger ?? <IconButton ref={triggerRef} label={label} icon={icon} />}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
@@ -22,9 +31,10 @@ export default function Menu({ label, items, triggerRef, onCloseAutoFocus }) {
           collisionPadding={8}
           onCloseAutoFocus={onCloseAutoFocus}
         >
+          {title && <DropdownMenu.Label className={styles.title}>{title}</DropdownMenu.Label>}
           {items.map((item) => (
             <DropdownMenu.Item
-              key={item.label}
+              key={item.id ?? item.label}
               className={styles.item}
               // Por quê: o `disabled` do Radix tira o item do caminho das setas, e
               // quem usa teclado não saberia o motivo. Com aria-disabled ele
@@ -34,7 +44,7 @@ export default function Menu({ label, items, triggerRef, onCloseAutoFocus }) {
                 item.disabledReason ? (event) => event.preventDefault() : () => item.onSelect()
               }
             >
-              <span>
+              <span className={styles.text}>
                 {item.label}
                 {item.disabledReason && (
                   <>

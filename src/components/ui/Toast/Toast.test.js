@@ -2,15 +2,15 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 import { ToastProvider, useToast } from "./Toast";
 
-function Trigger({ kind }) {
+function Trigger({ kind, action }) {
   const showToast = useToast();
-  return <button onClick={() => showToast({ kind, message: "Aviso" })}>Mostrar</button>;
+  return <button onClick={() => showToast({ kind, message: "Aviso", action })}>Mostrar</button>;
 }
 
-function show(kind) {
+function show(kind, action) {
   render(
     <ToastProvider>
-      <Trigger kind={kind} />
+      <Trigger kind={kind} action={action} />
     </ToastProvider>,
   );
   fireEvent.click(screen.getByText("Mostrar"));
@@ -27,6 +27,15 @@ it("sucesso some em 6 segundos", () => {
 
   wait(5999);
   expect(screen.getByText("Aviso")).toBeInTheDocument();
+  wait(1);
+  expect(screen.queryByText("Aviso")).not.toBeInTheDocument();
+});
+
+it("sucesso com ação fica 10 segundos", () => {
+  show("success", { label: "Desfazer", onClick: () => {} });
+
+  wait(9999);
+  expect(screen.getByRole("button", { name: "Desfazer" })).toBeInTheDocument();
   wait(1);
   expect(screen.queryByText("Aviso")).not.toBeInTheDocument();
 });

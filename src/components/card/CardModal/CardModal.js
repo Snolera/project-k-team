@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { Dialog } from "radix-ui";
 import Button from "@/components/ui/Button/Button";
 import IconButton from "@/components/ui/IconButton/IconButton";
-import { CloseIcon } from "@/components/ui/icons";
+import { ArchiveIcon, CloseIcon } from "@/components/ui/icons";
 import TextArea from "@/components/ui/TextArea/TextArea";
 import TextField from "@/components/ui/TextField/TextField";
 import { useToast } from "@/components/ui/Toast/Toast";
@@ -16,6 +16,8 @@ import {
   EMPTY_CARD,
   toDraft,
 } from "@/lib/cards";
+import CardColumn from "../CardColumn/CardColumn";
+import CardComplete from "../CardComplete/CardComplete";
 import CardDetails from "../CardDetails/CardDetails";
 import CardSteps from "../CardSteps/CardSteps";
 import CharCounter from "../CharCounter/CharCounter";
@@ -40,7 +42,20 @@ async function saveAfterClose({ title, flush, showToast }) {
 
 // Card aberto. Com `card`, edita; sem ele, cria na coluna `columnId`. O que está
 // digitado vive aqui até ser salvo: o quadro que chega do servidor não mexe nos campos.
-export default function CardModal({ boardId, columnId, card, onCreated, onClose, onCloseAutoFocus }) {
+// failure: { message, retry } de mover ou concluir, que não passam pelo salvamento automático.
+export default function CardModal({
+  boardId,
+  columnId,
+  card,
+  columns,
+  failure,
+  onMove,
+  onComplete,
+  onArchive,
+  onCreated,
+  onClose,
+  onCloseAutoFocus,
+}) {
   const [cardId, setCardId] = useState(card?.id ?? null);
   const [save] = useState(() =>
     createCardSaver({ boardId, columnId, cardId: card?.id, onCreated: setCardId }),
@@ -78,6 +93,17 @@ export default function CardModal({ boardId, columnId, card, onCreated, onClose,
   // sumiria no meio do clique e os botões mudariam de lugar debaixo do mouse.
   function commit() {
     if (status.kind !== "error") flush();
+  }
+
+  // Card arquivado não aceita mais edição: o que foi digitado precisa ser salvo antes.
+  // Se falhar, a janela continua aberta, com o erro e o texto.
+  const archiving = useRef(false);
+  async function archive() {
+    if (archiving.current) return;
+    archiving.current = true;
+    const result = await flush();
+    archiving.current = false;
+    if (result.ok) onArchive({ ...card, title: title || card.title });
   }
 
   function goTo(next) {
@@ -120,6 +146,17 @@ export default function CardModal({ boardId, columnId, card, onCreated, onClose,
                   <p>{status.message}</p>
                   {status.canRetry && (
                     <Button variant="secondary" className={styles.retry} onClick={flush}>
+                      Tentar de novo
+                    </Button>
+                  )}
+                </div>
+              )}
+
+              {failure && (
+                <div role="alert" className={styles.alert}>
+                  <p>{failure.message}</p>
+                  {failure.retry && (
+                    <Button variant="secondary" className={styles.retry} onClick={failure.retry}>
                       Tentar de novo
                     </Button>
                   )}
@@ -180,12 +217,24 @@ export default function CardModal({ boardId, columnId, card, onCreated, onClose,
                   className={styles.side}
                 >
                   <p className={styles.readTitle}>{title}</p>
+                  <CardComplete card={card} onChange={onComplete} />
+                  {card && <CardColumn card={card} columns={columns} onMove={onMove} />}
                   <CardDetails
                     draft={draft}
                     createdAt={card?.createdAt}
                     onChange={change}
                     onCommit={commit}
                   />
+                  {card && (
+                    <Button
+                      variant="ghost"
+                      icon={<ArchiveIcon />}
+                      className={styles.archive}
+                      onClick={archive}
+                    >
+                      Arquivar card
+                    </Button>
+                  )}
                 </div>
               </div>
             </div>

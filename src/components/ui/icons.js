@@ -47,6 +47,23 @@ export function ForwardIcon() {
   );
 }
 
+export function MoveIcon() {
+  return (
+    <svg {...line}>
+      <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
+    </svg>
+  );
+}
+
+export function ArchiveIcon() {
+  return (
+    <svg {...line}>
+      <rect x="3" y="4" width="18" height="5" rx="1" />
+      <path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4" />
+    </svg>
+  );
+}
+
 export function CloseIcon() {
   return (
     <svg {...line}>

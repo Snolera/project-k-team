@@ -7,6 +7,8 @@ import { CloseIcon } from "@/components/ui/icons";
 import styles from "./Toast.module.css";
 
 const SUCCESS_DURATION = 6000;
+// Com "Desfazer", a pessoa precisa de mais tempo para ler e decidir (HANDOFF 3).
+const ACTION_DURATION = 10000;
 
 const ToastContext = createContext(null);
 
@@ -22,9 +24,9 @@ function ToastMessage({ toast, raised, onClose }) {
   // para enquanto o mouse ou o foco está no aviso, para dar tempo de ler.
   useEffect(() => {
     if (paused || toast.kind === "error") return undefined;
-    const timer = setTimeout(onClose, SUCCESS_DURATION);
+    const timer = setTimeout(onClose, toast.action ? ACTION_DURATION : SUCCESS_DURATION);
     return () => clearTimeout(timer);
-  }, [paused, toast.kind, onClose]);
+  }, [paused, toast.kind, toast.action, onClose]);
 
   return (
     <div
