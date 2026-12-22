@@ -1,6 +1,17 @@
 import { vi } from "vitest";
 
-const CHAIN_METHODS = ["select", "insert", "update", "delete", "eq", "is", "in", "order"];
+const CHAIN_METHODS = [
+  "select",
+  "insert",
+  "update",
+  "delete",
+  "eq",
+  "is",
+  "in",
+  "order",
+  "limit",
+  "maybeSingle",
+];
 
 // Imita o construtor de consultas do supabase-js: cada filtro devolve a própria
 // consulta, e o `await` entrega `result`. Troque `query.result` no teste.

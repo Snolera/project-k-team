@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { readFields } from "@/lib/forms";
 import { requireUser } from "@/lib/supabase/auth";
 import {
   changeBoardContextSchema,
@@ -14,15 +15,6 @@ const MESSAGES = {
   generic: "Não foi possível salvar agora. Tente de novo.",
   notFound: "Quadro não encontrado. Atualize a página.",
 };
-
-function readFields(formData, keys) {
-  return Object.fromEntries(
-    keys.map((key) => {
-      const value = formData.get(key);
-      return [key, typeof value === "string" ? value : ""];
-    }),
-  );
-}
 
 // Só o código vai para o log: nome do quadro e mensagem do banco ficam de fora.
 function failure(logMessage, error, values) {

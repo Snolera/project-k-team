@@ -22,3 +22,10 @@ export const changeBoardContextSchema = z.object({ boardId, context });
 export function parseContextFilter(value) {
   return BOARD_CONTEXTS.includes(value) ? value : null;
 }
+
+// Id vindo da URL (/quadros/[quadroId]). Devolve null se não for um uuid: assim um
+// endereço digitado errado vira "não encontrado", e não um erro do banco.
+export function parseBoardId(value) {
+  const parsed = boardId.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
