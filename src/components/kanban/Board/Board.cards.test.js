@@ -175,19 +175,15 @@ describe("Mover para", () => {
     expect(screen.getByRole("alert")).toBeEmptyDOMElement();
   });
 
-  it("no card aberto, mostra a coluna nova e o foco volta para o card ao fechar", async () => {
+  it("o card aberto não tem a opção de mover, e o foco volta para o card ao fechar", async () => {
     render(<Board board={board()} />);
     await openPix();
 
-    await choose(modal().getByRole("button", { name: "Mover para" }), "Banco Dev");
-
-    expect(modal().getByText("Banco Dev")).toBeInTheDocument();
-    expect(modal().getByText("Posição 1 de 1")).toBeInTheDocument();
+    expect(modal().queryByRole("button", { name: /mover/i })).not.toBeInTheDocument();
+    expect(modal().queryByText(/^Posição/)).not.toBeInTheDocument();
 
     await user.click(modal().getByRole("button", { name: "Fechar card" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Pix" })).toHaveFocus());
-    // No celular, a aba acompanha o card.
-    expect(screen.getByRole("tab", { name: /Banco Dev/ })).toHaveAttribute("aria-selected", "true");
   });
 });
 

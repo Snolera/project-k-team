@@ -17,7 +17,6 @@ import {
   toDraft,
 } from "@/lib/cards";
 import { countDone } from "@/lib/checklists";
-import CardColumn from "../CardColumn/CardColumn";
 import CardComplete from "../CardComplete/CardComplete";
 import CardDetails from "../CardDetails/CardDetails";
 import CardSteps from "../CardSteps/CardSteps";
@@ -53,10 +52,8 @@ export default function CardModal({
   boardId,
   columnId,
   card,
-  columns,
   parts,
   failure,
-  onMove,
   onComplete,
   onArchive,
   onCreated,
@@ -237,7 +234,6 @@ export default function CardModal({
                 >
                   <p className={styles.readTitle}>{title}</p>
                   <CardComplete card={card} onChange={onComplete} />
-                  {card && <CardColumn card={card} columns={columns} onMove={onMove} />}
                   <CardDetails
                     draft={draft}
                     createdAt={card?.createdAt}

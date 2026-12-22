@@ -8,20 +8,19 @@ import styles from "./Menu.module.css";
 // Menu "⋯". O Radix dá aria-haspopup e aria-expanded ao botão, percorre os
 // itens com as setas, fecha com Esc e devolve o foco ao botão (HANDOFF 4).
 // items: [{ id?, label, onSelect, disabledReason }]
-// trigger: outro botão no lugar do ícone. title: texto no topo da lista.
+// title: texto no topo da lista.
 export default function Menu({
   label,
   title,
   items,
   icon = <MoreIcon />,
-  trigger,
   triggerRef,
   onCloseAutoFocus,
 }) {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        {trigger ?? <IconButton ref={triggerRef} label={label} icon={icon} />}
+        <IconButton ref={triggerRef} label={label} icon={icon} />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content

@@ -227,10 +227,8 @@ function BoardScreen({ board }) {
           boardId={board.id}
           columnId={opened.column?.id}
           card={opened.card}
-          columns={columns}
           parts={parts}
           failure={failure?.cardId === opened.card?.id ? failure : null}
-          onMove={move}
           onComplete={setCompleted}
           onArchive={(card) => {
             archiveOnClose.current = card;

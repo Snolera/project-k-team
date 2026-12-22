@@ -3,8 +3,7 @@ import { MoveIcon } from "@/components/ui/icons";
 import { findCard } from "@/lib/pendingCards";
 
 // "Mover para": troca de coluna e de posição sem arrastar (RF06, HANDOFF 4).
-// trigger: botão que abre o menu; sem ele, vale o ícone usado no card do quadro.
-export default function MoveMenu({ card, columns, onMove, trigger }) {
+export default function MoveMenu({ card, columns, onMove }) {
   const { column, index } = findCard(columns, card.id);
   const moveTo = (position) => () => onMove(card, { columnId: column.id, position });
 
@@ -13,7 +12,6 @@ export default function MoveMenu({ card, columns, onMove, trigger }) {
       label={`Mover card ${card.title}`}
       title="Mover para"
       icon={<MoveIcon />}
-      trigger={trigger}
       items={[
         ...columns
           .filter(({ id }) => id !== column.id)
