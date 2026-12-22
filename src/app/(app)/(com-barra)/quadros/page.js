@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/supabase/auth";
 import { parseContextFilter } from "@/validators/boards";
 import styles from "../page.module.css";
 
-export const metadata = { title: "Quadros · New-Kanban" };
+export const metadata = { title: "Quadros · K-TEAM" };
 
 export default async function QuadrosPage({ searchParams }) {
   const { supabase } = await requireUser();
