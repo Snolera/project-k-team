@@ -44,10 +44,13 @@ select is(
     where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity),
   0, 'toda tabela do schema public tem RLS ligado (RNF04)');
 
+-- Usa o oid, não o nome em texto: o Postgres pode checar a permissão antes de
+-- filtrar o schema, e um nome montado como 'public.<tabela de outro schema>' quebra.
 select is(
-  (select count(*)::int from pg_tables t
-    where t.schemaname = 'public'
-      and has_table_privilege('anon', format('public.%I', t.tablename), 'select,insert,update,delete')),
+  (select count(*)::int
+     from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind = 'r'
+      and has_table_privilege('anon', c.oid, 'select,insert,update,delete')),
   0, 'anon (sem login) não tem nenhuma permissão nas tabelas');
 
 select is(
