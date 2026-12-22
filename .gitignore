@@ -24,3 +24,6 @@ supabase/.branches/
 .DS_Store
 Thumbs.db
 npm-debug.log*
+
+# IA
+memory.md
