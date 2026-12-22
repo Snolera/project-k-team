@@ -2,13 +2,23 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/auth";
-import { createCardSchema, updateCardSchema } from "@/validators/cards";
+import {
+  cardIdsSchema,
+  completeCardSchema,
+  createCardSchema,
+  moveCardSchema,
+  updateCardSchema,
+} from "@/validators/cards";
 
 const MESSAGES = {
   generic: "Não foi possível salvar agora. Tente de novo.",
   cardNotFound: "Card não encontrado. Ele pode ter sido arquivado ou apagado.",
   columnNotFound: "Coluna não encontrada. Atualize a página.",
+  boardUnavailable:
+    "O quadro deste card está arquivado ou foi apagado. Restaure o quadro primeiro.",
 };
+
+const CARD_ID_MESSAGES = { boardId: MESSAGES.cardNotFound, cardId: MESSAGES.cardNotFound };
 
 // Nome do campo na tela → coluna da tabela cards.
 const COLUMNS = {
@@ -31,6 +41,35 @@ function invalid(parsed, idMessages) {
   if (idMessages[path[0]]) return { error: idMessages[path[0]] };
   const isFieldError = path.length > 0 && code !== "unrecognized_keys" && code !== "custom";
   return { error: isFieldError ? message : MESSAGES.generic };
+}
+
+// Mover, concluir e arquivar não têm campo de texto: se o problema não é um id, a
+// mensagem do Zod não ajudaria ninguém.
+function invalidRequest(parsed, idMessages) {
+  return { error: idMessages[parsed.error.issues[0].path[0]] ?? MESSAGES.generic };
+}
+
+// Grava num card ativo deste quadro. Devolve o erro para a tela, ou null se gravou.
+async function updateActiveCard(supabase, { boardId, cardId }, row, logMessage) {
+  let result;
+  try {
+    result = await supabase
+      .from("cards")
+      .update(row)
+      .eq("id", cardId)
+      .eq("board_id", boardId)
+      .is("archived_at", null)
+      .select("id");
+  } catch (cause) {
+    return failure(logMessage, cause);
+  }
+
+  if (result.error) return failure(logMessage, result.error);
+  // O RLS não dá erro para card de outra pessoa: só não encontra nenhuma linha.
+  if (result.data.length === 0) return { error: MESSAGES.cardNotFound };
+
+  revalidatePath(`/quadros/${boardId}`);
+  return null;
 }
 
 export async function createCard(input) {
@@ -71,30 +110,114 @@ export async function updateCard(input) {
   const { boardId: rawBoardId, cardId: rawCardId, ...changes } = input ?? {};
   const parsed = updateCardSchema.safeParse({ boardId: rawBoardId, cardId: rawCardId, changes });
   if (!parsed.success) {
-    return invalid(parsed, { boardId: MESSAGES.cardNotFound, cardId: MESSAGES.cardNotFound });
+    return invalid(parsed, CARD_ID_MESSAGES);
   }
 
-  const { boardId, cardId } = parsed.data;
   const row = Object.fromEntries(
     Object.entries(parsed.data.changes).map(([field, value]) => [COLUMNS[field], value]),
   );
-  const logMessage = "Falha ao salvar card";
+
+  const failed = await updateActiveCard(supabase, parsed.data, row, "Falha ao salvar card");
+  return failed ?? { ok: true };
+}
+
+// Recebe { boardId, cardId, columnId, position? }. Sem position, vai para o fim da coluna.
+export async function moveCard(input) {
+  const { supabase } = await requireUser();
+
+  const parsed = moveCardSchema.safeParse(input);
+  if (!parsed.success) {
+    return invalidRequest(parsed, { ...CARD_ID_MESSAGES, columnId: MESSAGES.columnNotFound });
+  }
+
+  const { boardId, cardId, columnId, position } = parsed.data;
+  const logMessage = "Falha ao mover card";
 
   let result;
   try {
+    // Por quê: mover muda a posição de vários cards. A função do banco faz tudo numa
+    // transação, com o quadro travado: ou a ordem inteira muda, ou nada muda.
+    result = await supabase.rpc("move_card", {
+      p_card_id: cardId,
+      p_column_id: columnId,
+      p_position: position,
+    });
+  } catch (cause) {
+    return failure(logMessage, cause);
+  }
+
+  if (result.error?.message === "card_not_found") return { error: MESSAGES.cardNotFound };
+  if (result.error?.message === "column_not_found") return { error: MESSAGES.columnNotFound };
+  if (result.error) return failure(logMessage, result.error);
+
+  revalidatePath(`/quadros/${boardId}`);
+  return { ok: true };
+}
+
+// RN05: concluir não muda a coluna. A data é a do servidor, porque o relógio do
+// aparelho pode estar errado.
+export async function setCardCompleted(input) {
+  const { supabase } = await requireUser();
+
+  const parsed = completeCardSchema.safeParse(input);
+  if (!parsed.success) return invalidRequest(parsed, CARD_ID_MESSAGES);
+
+  const completedAt = parsed.data.completed ? new Date().toISOString() : null;
+  const failed = await updateActiveCard(
+    supabase,
+    parsed.data,
+    { completed_at: completedAt },
+    "Falha ao concluir card",
+  );
+  return failed ?? { ok: true, completedAt };
+}
+
+// A posição fica guardada: ao restaurar, o card volta para perto do lugar antigo.
+export async function archiveCard(input) {
+  const { supabase } = await requireUser();
+
+  const parsed = cardIdsSchema.safeParse(input);
+  if (!parsed.success) return invalidRequest(parsed, CARD_ID_MESSAGES);
+
+  const row = { archived_at: new Date().toISOString() };
+  const failed = await updateActiveCard(supabase, parsed.data, row, "Falha ao arquivar card");
+  return failed ?? { ok: true };
+}
+
+export async function restoreCard(input) {
+  const { supabase } = await requireUser();
+
+  const parsed = cardIdsSchema.safeParse(input);
+  if (!parsed.success) return invalidRequest(parsed, CARD_ID_MESSAGES);
+
+  const { boardId, cardId } = parsed.data;
+  const logMessage = "Falha ao restaurar card";
+
+  let result;
+  try {
+    // Num quadro arquivado, o card voltaria sem aparecer em tela nenhuma.
+    const board = await supabase
+      .from("boards")
+      .select("id")
+      .eq("id", boardId)
+      .is("archived_at", null)
+      .maybeSingle();
+    if (board.error) return failure(logMessage, board.error);
+    if (!board.data) return { error: MESSAGES.boardUnavailable };
+
+    // Por quê: não filtra por "arquivado". Se a resposta se perder na conexão, o
+    // "Tentar de novo" encontra o card já restaurado e termina bem, em vez de dar erro.
     result = await supabase
       .from("cards")
-      .update(row)
+      .update({ archived_at: null })
       .eq("id", cardId)
       .eq("board_id", boardId)
-      .is("archived_at", null)
       .select("id");
   } catch (cause) {
     return failure(logMessage, cause);
   }
 
   if (result.error) return failure(logMessage, result.error);
-  // O RLS não dá erro para card de outra pessoa: só não encontra nenhuma linha.
   if (result.data.length === 0) return { error: MESSAGES.cardNotFound };
 
   revalidatePath(`/quadros/${boardId}`);

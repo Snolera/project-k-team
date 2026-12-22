@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeQuery } from "@/test-utils/fakeSupabase";
 
 const BOARD = "5b1f6f2e-8c1a-4e7b-9a43-2f0d6c1e9b10";
@@ -9,6 +9,9 @@ const PATH = `/quadros/${BOARD}`;
 const GENERIC = "Não foi possível salvar agora. Tente de novo.";
 const CARD_NOT_FOUND = "Card não encontrado. Ele pode ter sido arquivado ou apagado.";
 const COLUMN_NOT_FOUND = "Coluna não encontrada. Atualize a página.";
+const BOARD_UNAVAILABLE =
+  "O quadro deste card está arquivado ou foi apagado. Restaure o quadro primeiro.";
+const NOW = "2026-12-22T15:30:00.000Z";
 
 const supabase = { from: vi.fn(), rpc: vi.fn() };
 const requireUser = vi.fn();
@@ -17,7 +20,8 @@ vi.mock("@/lib/supabase/auth", () => ({ requireUser: (...args) => requireUser(..
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const { revalidatePath } = await import("next/cache");
-const { createCard, updateCard } = await import("./cards");
+const { archiveCard, createCard, moveCard, restoreCard, setCardCompleted, updateCard } =
+  await import("./cards");
 
 let query;
 
@@ -33,6 +37,10 @@ beforeEach(() => {
 it.each([
   ["createCard", () => createCard({ boardId: BOARD, columnId: COLUMN, title: "Pix" })],
   ["updateCard", () => updateCard({ boardId: BOARD, cardId: CARD, title: "Pix" })],
+  ["moveCard", () => moveCard({ boardId: BOARD, cardId: CARD, columnId: COLUMN })],
+  ["setCardCompleted", () => setCardCompleted({ boardId: BOARD, cardId: CARD, completed: true })],
+  ["archiveCard", () => archiveCard({ boardId: BOARD, cardId: CARD })],
+  ["restoreCard", () => restoreCard({ boardId: BOARD, cardId: CARD })],
 ])("%s leva ao login, sem tocar no banco, quando não há sessão", async (_name, run) => {
   requireUser.mockRejectedValue(new Error("NEXT_REDIRECT:/login"));
 
@@ -135,5 +143,169 @@ describe("updateCard", () => {
 
     expect(await update({ title: "Pix" })).toEqual({ error: GENERIC, canRetry: true });
     expect(console.error).toHaveBeenCalledWith("Falha ao salvar card", { code: "PGRST000" });
+  });
+});
+
+describe("moveCard", () => {
+  const move = (fields) => moveCard({ boardId: BOARD, cardId: CARD, columnId: COLUMN, ...fields });
+
+  it("move para a posição pedida", async () => {
+    supabase.rpc.mockResolvedValue({ data: null, error: null });
+
+    expect(await move({ position: 0 })).toEqual({ ok: true });
+    expect(supabase.rpc).toHaveBeenCalledWith("move_card", {
+      p_card_id: CARD,
+      p_column_id: COLUMN,
+      p_position: 0,
+    });
+    expect(revalidatePath).toHaveBeenCalledWith(PATH);
+  });
+
+  it("sem posição, pede ao banco o fim da coluna", async () => {
+    expect(await move()).toEqual({ ok: true });
+    expect(supabase.rpc).toHaveBeenCalledWith(
+      "move_card",
+      expect.objectContaining({ p_position: 2147483647 }),
+    );
+  });
+
+  it.each([
+    ["card inválido", { cardId: "x" }, CARD_NOT_FOUND],
+    ["quadro inválido", { boardId: "x" }, CARD_NOT_FOUND],
+    ["coluna inválida", { columnId: "x" }, COLUMN_NOT_FOUND],
+    ["posição negativa", { position: -1 }, GENERIC],
+    ["posição quebrada", { position: 1.5 }, GENERIC],
+    ["posição maior que o inteiro do banco", { position: 2147483648 }, GENERIC],
+    ["posição em texto", { position: "1" }, GENERIC],
+  ])("recusa %s sem chamar o banco", async (_name, fields, error) => {
+    expect(await move(fields)).toEqual({ error });
+    expect(supabase.rpc).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["card_not_found", CARD_NOT_FOUND],
+    ["column_not_found", COLUMN_NOT_FOUND],
+  ])("explica o erro %s do banco", async (message, error) => {
+    supabase.rpc.mockResolvedValue({ data: null, error: { code: "P0001", message } });
+
+    expect(await move()).toEqual({ error });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("oferece nova tentativa quando o banco falha", async () => {
+    supabase.rpc.mockResolvedValue({ data: null, error: { code: "PGRST000", message: "detalhe" } });
+    expect(await move()).toEqual({ error: GENERIC, canRetry: true });
+    expect(console.error).toHaveBeenCalledWith("Falha ao mover card", { code: "PGRST000" });
+
+    supabase.rpc.mockRejectedValue(new TypeError("fetch failed"));
+    expect(await move()).toEqual({ error: GENERIC, canRetry: true });
+  });
+});
+
+describe("concluir, arquivar e restaurar", () => {
+  const IDS = { boardId: BOARD, cardId: CARD };
+  const complete = (fields) => setCardCompleted({ ...IDS, completed: true, ...fields });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(NOW));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("conclui com a data do servidor, sem mudar a coluna (RN05)", async () => {
+    expect(await complete()).toEqual({ ok: true, completedAt: NOW });
+    expect(query.update).toHaveBeenCalledWith({ completed_at: NOW });
+    expect(query.eq).toHaveBeenCalledWith("id", CARD);
+    expect(query.eq).toHaveBeenCalledWith("board_id", BOARD);
+    expect(query.is).toHaveBeenCalledWith("archived_at", null);
+    expect(revalidatePath).toHaveBeenCalledWith(PATH);
+  });
+
+  it("desmarcar limpa a data", async () => {
+    expect(await complete({ completed: false })).toEqual({ ok: true, completedAt: null });
+    expect(query.update).toHaveBeenCalledWith({ completed_at: null });
+  });
+
+  it.each([
+    ["valor que não é sim ou não", { completed: "false" }],
+    ["data enviada pela tela", { completedAt: "2020-01-01" }],
+  ])("recusa %s sem chamar o banco", async (_name, fields) => {
+    expect(await complete(fields)).toEqual({ error: GENERIC });
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("arquiva só um card ativo, sem mexer na posição", async () => {
+    expect(await archiveCard(IDS)).toEqual({ ok: true });
+    expect(query.update).toHaveBeenCalledWith({ archived_at: NOW });
+    expect(query.eq).toHaveBeenCalledWith("id", CARD);
+    expect(query.eq).toHaveBeenCalledWith("board_id", BOARD);
+    expect(query.is).toHaveBeenCalledWith("archived_at", null);
+    expect(revalidatePath).toHaveBeenCalledWith(PATH);
+  });
+
+  describe("restoreCard e o quadro", () => {
+    let boards;
+
+    beforeEach(() => {
+      boards = fakeQuery({ data: { id: BOARD }, error: null });
+      supabase.from.mockImplementation((table) => (table === "boards" ? boards : query));
+    });
+
+    it("restaura sem mexer na posição, e repetir o pedido não dá erro", async () => {
+      expect(await restoreCard(IDS)).toEqual({ ok: true });
+      expect(query.update).toHaveBeenCalledWith({ archived_at: null });
+      expect(query.eq).toHaveBeenCalledWith("id", CARD);
+      expect(query.eq).toHaveBeenCalledWith("board_id", BOARD);
+      // Sem filtro de arquivado: um card já restaurado também conta como sucesso.
+      expect(query.is).not.toHaveBeenCalled();
+      expect(revalidatePath).toHaveBeenCalledWith(PATH);
+    });
+
+    it("não restaura card de quadro arquivado", async () => {
+      boards.result = { data: null, error: null };
+
+      expect(await restoreCard(IDS)).toEqual({ error: BOARD_UNAVAILABLE });
+      expect(boards.eq).toHaveBeenCalledWith("id", BOARD);
+      expect(boards.is).toHaveBeenCalledWith("archived_at", null);
+      expect(query.update).not.toHaveBeenCalled();
+    });
+
+    it("não restaura quando a conferência do quadro falha", async () => {
+      boards.result = { data: null, error: { code: "PGRST000", message: "detalhe" } };
+
+      expect(await restoreCard(IDS)).toEqual({ error: GENERIC, canRetry: true });
+      expect(query.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe.each([
+    ["setCardCompleted", complete, "Falha ao concluir card"],
+    ["archiveCard", (fields) => archiveCard({ ...IDS, ...fields }), "Falha ao arquivar card"],
+    ["restoreCard", (fields) => restoreCard({ ...IDS, ...fields }), "Falha ao restaurar card"],
+  ])("%s", (_name, run, logMessage) => {
+    beforeEach(() => {
+      const boards = fakeQuery({ data: { id: BOARD }, error: null });
+      supabase.from.mockImplementation((table) => (table === "boards" ? boards : query));
+    });
+
+    it("recusa id inválido sem chamar o banco", async () => {
+      expect(await run({ cardId: "x" })).toEqual({ error: CARD_NOT_FOUND });
+      expect(await run({ boardId: "x" })).toEqual({ error: CARD_NOT_FOUND });
+      expect(supabase.from).not.toHaveBeenCalled();
+    });
+
+    it("avisa quando nenhum card muda", async () => {
+      query.result = { data: [], error: null };
+
+      expect(await run()).toEqual({ error: CARD_NOT_FOUND });
+      expect(revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it("oferece nova tentativa quando o banco falha", async () => {
+      query.result = { data: null, error: { code: "PGRST000", message: "detalhe" } };
+
+      expect(await run()).toEqual({ error: GENERIC, canRetry: true });
+      expect(console.error).toHaveBeenCalledWith(logMessage, { code: "PGRST000" });
+    });
   });
 });

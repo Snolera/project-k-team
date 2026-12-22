@@ -8,6 +8,9 @@ const boardId = z.uuid();
 const cardId = z.uuid();
 const columnId = z.uuid();
 
+// Maior valor do tipo int do Postgres: acima disso o banco recusaria com um erro genérico.
+const POSITION_MAX = 2147483647;
+
 const title = z
   .string({ error: TITLE_REQUIRED })
   .trim()
@@ -40,3 +43,16 @@ export const updateCardSchema = z.strictObject({
     })
     .refine((changes) => Object.keys(changes).length > 0),
 });
+
+// Posição começa em 0. Sem ela, o card vai para o fim da coluna: a função do banco
+// troca um número maior que a quantidade de cards pela última posição.
+export const moveCardSchema = z.strictObject({
+  boardId,
+  cardId,
+  columnId,
+  position: z.int().min(0).max(POSITION_MAX).default(POSITION_MAX),
+});
+
+export const completeCardSchema = z.strictObject({ boardId, cardId, completed: z.boolean() });
+
+export const cardIdsSchema = z.strictObject({ boardId, cardId });
