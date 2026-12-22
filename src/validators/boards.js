@@ -13,6 +13,7 @@ const context = z.enum(BOARD_CONTEXTS, { error: "Escolha um contexto" });
 
 const boardId = z.uuid({ error: "Quadro inválido" });
 
+export const boardIdSchema = z.strictObject({ boardId });
 export const createBoardSchema = z.object({ name, context });
 export const renameBoardSchema = z.object({ boardId, name });
 export const changeBoardContextSchema = z.object({ boardId, context });

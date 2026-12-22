@@ -4,16 +4,19 @@ import { revalidatePath } from "next/cache";
 import { readFields } from "@/lib/forms";
 import { requireUser } from "@/lib/supabase/auth";
 import {
+  boardIdSchema,
   changeBoardContextSchema,
   createBoardSchema,
   renameBoardSchema,
 } from "@/validators/boards";
 
 const BOARDS_PATH = "/quadros";
+const ARCHIVE_PATH = "/arquivo";
 
 const MESSAGES = {
   generic: "Não foi possível salvar agora. Tente de novo.",
   notFound: "Quadro não encontrado. Atualize a página.",
+  notArchived: "Este quadro não está mais no arquivo. Atualize a página.",
 };
 
 // Só o código vai para o log: nome do quadro e mensagem do banco ficam de fora.
@@ -94,5 +97,63 @@ export async function changeBoardContext(_previousState, formData) {
     keys: ["boardId", "context"],
     formData,
     logMessage: "Falha ao mudar contexto do quadro",
+  });
+}
+
+// Arquivar, restaurar e apagar recebem só { boardId }, sem formulário.
+// change(boards): a consulta que grava. notFound: o que dizer se nenhuma linha mudou.
+async function changeArchive({ input, change, notFound, logMessage }) {
+  const { supabase } = await requireUser();
+
+  const parsed = boardIdSchema.safeParse(input);
+  if (!parsed.success) return { error: MESSAGES.notFound };
+  const { boardId } = parsed.data;
+
+  let result;
+  try {
+    result = await change(supabase.from("boards")).eq("id", boardId).select("id");
+  } catch (cause) {
+    return { error: failure(logMessage, cause).error, canRetry: true };
+  }
+
+  if (result.error) return { error: failure(logMessage, result.error).error, canRetry: true };
+  // O banco não dá erro quando se recusa a mudar (RLS): só não muda nenhuma linha.
+  if (result.data.length === 0) return { error: notFound };
+
+  revalidatePath(BOARDS_PATH);
+  revalidatePath(ARCHIVE_PATH);
+  revalidatePath(`${BOARDS_PATH}/${boardId}`);
+  return { ok: true };
+}
+
+export async function archiveBoard(input) {
+  return changeArchive({
+    input,
+    change: (boards) =>
+      boards.update({ archived_at: new Date().toISOString() }).is("archived_at", null),
+    notFound: MESSAGES.notFound,
+    logMessage: "Falha ao arquivar quadro",
+  });
+}
+
+// Sem filtro de arquivado: se a resposta se perder, repetir o pedido termina bem.
+export async function restoreBoard(input) {
+  return changeArchive({
+    input,
+    change: (boards) => boards.update({ archived_at: null }),
+    notFound: MESSAGES.notFound,
+    logMessage: "Falha ao restaurar quadro",
+  });
+}
+
+// RN07: só apaga o que está no arquivo. O RLS já garante; o filtro repete a regra aqui.
+// O banco leva junto colunas, cards e o conteúdo deles (chaves com on delete cascade).
+// F6: antes de liberar imagens, apagar primeiro os arquivos do Storage (RN08).
+export async function deleteBoard(input) {
+  return changeArchive({
+    input,
+    change: (boards) => boards.delete().not("archived_at", "is", null),
+    notFound: MESSAGES.notArchived,
+    logMessage: "Falha ao apagar quadro",
   });
 }

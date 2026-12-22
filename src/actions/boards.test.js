@@ -12,7 +12,14 @@ vi.mock("@/lib/supabase/auth", () => ({ requireUser: (...args) => requireUser(..
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const { revalidatePath } = await import("next/cache");
-const { changeBoardContext, createBoard, renameBoard } = await import("./boards");
+const {
+  archiveBoard,
+  changeBoardContext,
+  createBoard,
+  deleteBoard,
+  renameBoard,
+  restoreBoard,
+} = await import("./boards");
 
 function form(fields) {
   const data = new FormData();
@@ -167,5 +174,73 @@ describe("changeBoardContext", () => {
     const state = await changeBoardContext(null, form({ boardId: BOARD_ID, context: "empresa" }));
 
     expect(state.error).toBe("Quadro não encontrado. Atualize a página.");
+  });
+});
+
+describe("arquivar, restaurar e apagar quadro", () => {
+  const NOT_FOUND = "Quadro não encontrado. Atualize a página.";
+  const NOT_ARCHIVED = "Este quadro não está mais no arquivo. Atualize a página.";
+
+  it("arquiva só um quadro ativo", async () => {
+    expect(await archiveBoard({ boardId: BOARD_ID })).toEqual({ ok: true });
+    expect(query.update).toHaveBeenCalledWith({ archived_at: expect.stringMatching(/^\d{4}-/) });
+    expect(query.is).toHaveBeenCalledWith("archived_at", null);
+  });
+
+  it("restaura, e repetir o pedido não dá erro", async () => {
+    expect(await restoreBoard({ boardId: BOARD_ID })).toEqual({ ok: true });
+    expect(query.update).toHaveBeenCalledWith({ archived_at: null });
+    expect(query.is).not.toHaveBeenCalled();
+  });
+
+  it("apaga só um quadro arquivado (RN07)", async () => {
+    expect(await deleteBoard({ boardId: BOARD_ID })).toEqual({ ok: true });
+    expect(query.delete).toHaveBeenCalledTimes(1);
+    expect(query.not).toHaveBeenCalledWith("archived_at", "is", null);
+  });
+
+  describe.each([
+    ["archiveBoard", archiveBoard, NOT_FOUND, "Falha ao arquivar quadro"],
+    ["restoreBoard", restoreBoard, NOT_FOUND, "Falha ao restaurar quadro"],
+    ["deleteBoard", deleteBoard, NOT_ARCHIVED, "Falha ao apagar quadro"],
+  ])("%s", (_name, run, notFound, logMessage) => {
+    it("leva ao login, sem tocar no banco, quando não há sessão", async () => {
+      requireUser.mockRejectedValue(new Error("NEXT_REDIRECT:/login"));
+
+      await expect(run({ boardId: BOARD_ID })).rejects.toThrow("NEXT_REDIRECT:/login");
+      expect(supabase.from).not.toHaveBeenCalled();
+    });
+
+    it("recusa pedido inválido sem chamar o banco", async () => {
+      expect(await run({ boardId: "x" })).toEqual({ error: NOT_FOUND });
+      expect(await run(undefined)).toEqual({ error: NOT_FOUND });
+      expect(supabase.from).not.toHaveBeenCalled();
+    });
+
+    it("muda só o quadro pedido e atualiza a lista, o arquivo e o quadro", async () => {
+      await run({ boardId: BOARD_ID });
+
+      expect(query.eq.mock.calls).toEqual([["id", BOARD_ID]]);
+      ["/quadros", "/arquivo", `/quadros/${BOARD_ID}`].forEach((path) =>
+        expect(revalidatePath).toHaveBeenCalledWith(path),
+      );
+    });
+
+    it("não diz que deu certo quando nenhuma linha muda", async () => {
+      query.result = { data: [], error: null };
+
+      expect(await run({ boardId: BOARD_ID })).toEqual({ error: notFound });
+      expect(revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it("oferece nova tentativa e registra só o código quando o banco falha", async () => {
+      query.result = { data: null, error: { code: "PGRST000", message: "detalhe" } };
+
+      expect(await run({ boardId: BOARD_ID })).toEqual({
+        error: "Não foi possível salvar agora. Tente de novo.",
+        canRetry: true,
+      });
+      expect(console.error).toHaveBeenCalledWith(logMessage, { code: "PGRST000" });
+    });
   });
 });

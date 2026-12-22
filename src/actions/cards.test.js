@@ -8,6 +8,7 @@ const CARD = "22222222-8c1a-4e7b-9a43-2f0d6c1e9b10";
 const PATH = `/quadros/${BOARD}`;
 const GENERIC = "Não foi possível salvar agora. Tente de novo.";
 const CARD_NOT_FOUND = "Card não encontrado. Ele pode ter sido arquivado ou apagado.";
+const NOT_ARCHIVED = "Este card não está mais no arquivo. Atualize a página.";
 const COLUMN_NOT_FOUND = "Coluna não encontrada. Atualize a página.";
 const BOARD_UNAVAILABLE =
   "O quadro deste card está arquivado ou foi apagado. Restaure o quadro primeiro.";
@@ -20,8 +21,15 @@ vi.mock("@/lib/supabase/auth", () => ({ requireUser: (...args) => requireUser(..
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const { revalidatePath } = await import("next/cache");
-const { archiveCard, createCard, moveCard, restoreCard, setCardCompleted, updateCard } =
-  await import("./cards");
+const {
+  archiveCard,
+  createCard,
+  deleteCard,
+  moveCard,
+  restoreCard,
+  setCardCompleted,
+  updateCard,
+} = await import("./cards");
 
 let query;
 
@@ -41,6 +49,7 @@ it.each([
   ["setCardCompleted", () => setCardCompleted({ boardId: BOARD, cardId: CARD, completed: true })],
   ["archiveCard", () => archiveCard({ boardId: BOARD, cardId: CARD })],
   ["restoreCard", () => restoreCard({ boardId: BOARD, cardId: CARD })],
+  ["deleteCard", () => deleteCard({ boardId: BOARD, cardId: CARD })],
 ])("%s leva ao login, sem tocar no banco, quando não há sessão", async (_name, run) => {
   requireUser.mockRejectedValue(new Error("NEXT_REDIRECT:/login"));
 
@@ -243,6 +252,26 @@ describe("concluir, arquivar e restaurar", () => {
     expect(revalidatePath).toHaveBeenCalledWith(PATH);
   });
 
+  it("apaga só um card arquivado deste quadro (RN07)", async () => {
+    expect(await deleteCard(IDS)).toEqual({ ok: true });
+    expect(query.delete).toHaveBeenCalledTimes(1);
+    expect(query.eq).toHaveBeenCalledWith("id", CARD);
+    expect(query.eq).toHaveBeenCalledWith("board_id", BOARD);
+    expect(query.not).toHaveBeenCalledWith("archived_at", "is", null);
+  });
+
+  it.each([
+    ["archiveCard", archiveCard],
+    ["restoreCard", restoreCard],
+    ["deleteCard", deleteCard],
+  ])("%s atualiza o quadro, a lista de quadros e o arquivo", async (_name, run) => {
+    await run(IDS);
+
+    [PATH, "/quadros", "/arquivo"].forEach((path) =>
+      expect(revalidatePath).toHaveBeenCalledWith(path),
+    );
+  });
+
   describe("restoreCard e o quadro", () => {
     let boards;
 
@@ -282,7 +311,8 @@ describe("concluir, arquivar e restaurar", () => {
     ["setCardCompleted", complete, "Falha ao concluir card"],
     ["archiveCard", (fields) => archiveCard({ ...IDS, ...fields }), "Falha ao arquivar card"],
     ["restoreCard", (fields) => restoreCard({ ...IDS, ...fields }), "Falha ao restaurar card"],
-  ])("%s", (_name, run, logMessage) => {
+    ["deleteCard", (fields) => deleteCard({ ...IDS, ...fields }), "Falha ao apagar card"],
+  ])("%s", (name, run, logMessage) => {
     beforeEach(() => {
       const boards = fakeQuery({ data: { id: BOARD }, error: null });
       supabase.from.mockImplementation((table) => (table === "boards" ? boards : query));
@@ -297,7 +327,9 @@ describe("concluir, arquivar e restaurar", () => {
     it("avisa quando nenhum card muda", async () => {
       query.result = { data: [], error: null };
 
-      expect(await run()).toEqual({ error: CARD_NOT_FOUND });
+      expect(await run()).toEqual({
+        error: name === "deleteCard" ? NOT_ARCHIVED : CARD_NOT_FOUND,
+      });
       expect(revalidatePath).not.toHaveBeenCalled();
     });
 

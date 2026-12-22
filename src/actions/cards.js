@@ -13,6 +13,7 @@ import {
 const MESSAGES = {
   generic: "Não foi possível salvar agora. Tente de novo.",
   cardNotFound: "Card não encontrado. Ele pode ter sido arquivado ou apagado.",
+  notArchived: "Este card não está mais no arquivo. Atualize a página.",
   columnNotFound: "Coluna não encontrada. Atualize a página.",
   boardUnavailable:
     "O quadro deste card está arquivado ou foi apagado. Restaure o quadro primeiro.",
@@ -41,6 +42,13 @@ function invalid(parsed, idMessages) {
   if (idMessages[path[0]]) return { error: idMessages[path[0]] };
   const isFieldError = path.length > 0 && code !== "unrecognized_keys" && code !== "custom";
   return { error: isFieldError ? message : MESSAGES.generic };
+}
+
+// O card entrou ou saiu do arquivo: mudam o quadro, a contagem da lista e o Arquivo.
+function revalidateArchive(boardId) {
+  revalidatePath(`/quadros/${boardId}`);
+  revalidatePath("/quadros");
+  revalidatePath("/arquivo");
 }
 
 // Mover, concluir e arquivar não têm campo de texto: se o problema não é um id, a
@@ -181,7 +189,10 @@ export async function archiveCard(input) {
 
   const row = { archived_at: new Date().toISOString() };
   const failed = await updateActiveCard(supabase, parsed.data, row, "Falha ao arquivar card");
-  return failed ?? { ok: true };
+  if (failed) return failed;
+
+  revalidateArchive(parsed.data.boardId);
+  return { ok: true };
 }
 
 export async function restoreCard(input) {
@@ -220,6 +231,38 @@ export async function restoreCard(input) {
   if (result.error) return failure(logMessage, result.error);
   if (result.data.length === 0) return { error: MESSAGES.cardNotFound };
 
-  revalidatePath(`/quadros/${boardId}`);
+  revalidateArchive(boardId);
+  return { ok: true };
+}
+
+// RN07: só apaga o que está no arquivo. O RLS já garante; o filtro repete a regra aqui.
+// O banco leva junto comentários, checklists e registros de imagem.
+// F6: antes de liberar imagens, apagar primeiro os arquivos do Storage (RN08).
+export async function deleteCard(input) {
+  const { supabase } = await requireUser();
+
+  const parsed = cardIdsSchema.safeParse(input);
+  if (!parsed.success) return invalidRequest(parsed, CARD_ID_MESSAGES);
+
+  const { boardId, cardId } = parsed.data;
+  const logMessage = "Falha ao apagar card";
+
+  let result;
+  try {
+    result = await supabase
+      .from("cards")
+      .delete()
+      .eq("id", cardId)
+      .eq("board_id", boardId)
+      .not("archived_at", "is", null)
+      .select("id");
+  } catch (cause) {
+    return failure(logMessage, cause);
+  }
+
+  if (result.error) return failure(logMessage, result.error);
+  if (result.data.length === 0) return { error: MESSAGES.notArchived };
+
+  revalidateArchive(boardId);
   return { ok: true };
 }
