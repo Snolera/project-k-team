@@ -33,6 +33,20 @@ it("traz os checklists e os itens em ordem, só do card ativo deste quadro", asy
     },
     error: null,
   };
+  query.result.data.comments = [
+    {
+      id: "m2",
+      body: "Novo",
+      created_at: "2026-12-22T10:00:00Z",
+      updated_at: "2026-12-22T11:00:00Z",
+    },
+    {
+      id: "m1",
+      body: "Velho",
+      created_at: "2026-12-21T10:00:00Z",
+      updated_at: "2026-12-21T10:00:00Z",
+    },
+  ];
 
   expect(await getCardParts(supabase, IDS)).toEqual({
     checklists: [
@@ -48,6 +62,14 @@ it("traz os checklists e os itens em ordem, só do card ativo deste quadro", asy
       },
       { id: "l2", title: "Depois", position: 1, items: [] },
     ],
+    comments: [
+      { id: "m2", body: "Novo", createdAt: "2026-12-22T10:00:00Z", edited: true },
+      { id: "m1", body: "Velho", createdAt: "2026-12-21T10:00:00Z", edited: false },
+    ],
+  });
+  expect(query.order).toHaveBeenCalledWith("created_at", {
+    referencedTable: "comments",
+    ascending: false,
   });
   expect(query.eq).toHaveBeenCalledWith("id", "k1");
   expect(query.eq).toHaveBeenCalledWith("board_id", "b1");

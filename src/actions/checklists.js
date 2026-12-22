@@ -1,7 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireUser } from "@/lib/supabase/auth";
+import {
+  deleteRow,
+  FOREIGN_KEY_VIOLATION,
+  MESSAGES,
+  perform,
+  updateRow,
+} from "@/lib/serverActions";
 import {
   checklistIdsSchema,
   createChecklistSchema,
@@ -12,71 +18,15 @@ import {
   restoreItemSchema,
 } from "@/validators/checklists";
 
-const MESSAGES = {
-  generic: "Não foi possível salvar agora. Tente de novo.",
-  cardNotFound: "Card não encontrado. Ele pode ter sido arquivado ou apagado.",
-  checklistNotFound: "Checklist não encontrado. Ele pode ter sido excluído.",
-  itemNotFound: "Item não encontrado. Ele pode ter sido excluído.",
-};
-
-const ID_MESSAGES = {
-  boardId: MESSAGES.cardNotFound,
-  cardId: MESSAGES.cardNotFound,
-  checklistId: MESSAGES.checklistNotFound,
-  itemId: MESSAGES.itemNotFound,
-};
-const TEXT_FIELDS = ["title", "content"];
-
-// Código do Postgres para violação de chave estrangeira.
-const FOREIGN_KEY_VIOLATION = "23503";
-
-// Só o código vai para o log: o texto da pessoa e a mensagem do banco ficam de fora.
-function failure(logMessage, error) {
-  console.error(logMessage, { code: error?.code ?? "request_failed" });
-  return { error: MESSAGES.generic, canRetry: true };
-}
-
-function invalid(parsed) {
-  const { path, message } = parsed.error.issues[0];
-  if (TEXT_FIELDS.includes(path[0])) return { error: message };
-  return { error: ID_MESSAGES[path[0]] ?? MESSAGES.generic };
-}
-
-// Todas as actions passam por aqui: sessão, validação e falha de conexão.
-// work(supabase, data) devolve o resultado, ou { dbError } se o banco recusou.
-async function perform(schema, input, logMessage, work) {
-  const { supabase } = await requireUser();
-
-  const parsed = schema.safeParse(input);
-  if (!parsed.success) return invalid(parsed);
-
-  try {
-    const result = await work(supabase, parsed.data);
-    return result.dbError ? failure(logMessage, result.dbError) : result;
-  } catch (cause) {
-    return failure(logMessage, cause);
-  }
-}
-
 // O quadro mostra o progresso (2/5): muda quando muda a quantidade ou a marcação.
 const refreshBoard = (boardId) => revalidatePath(`/quadros/${boardId}`);
 
 const nextPosition = (rows) => Math.max(-1, ...rows.map((row) => row.position)) + 1;
 
-// Altera uma linha. O RLS não dá erro para o que é de outra pessoa: só não encontra nada.
-async function updateRow(query, notFound) {
-  const { data, error } = await query.select("id");
-  if (error) return { dbError: error };
-  return data.length > 0 ? { ok: true } : { error: notFound };
-}
-
-// Por quê: apagar o que já não existe também é sucesso. Se a resposta se perder na
-// conexão, "Tentar de novo" termina bem em vez de mostrar "não encontrado".
-async function deleteRow(query, boardId) {
-  const { error } = await query;
-  if (error) return { dbError: error };
-  refreshBoard(boardId);
-  return { ok: true };
+async function deleteAndRefresh(query, boardId) {
+  const result = await deleteRow(query);
+  if (result.ok) refreshBoard(boardId);
+  return result;
 }
 
 // O id vem da tela. Assim, repetir o pedido depois de perder a resposta encontra a linha
@@ -130,7 +80,7 @@ export async function deleteChecklist(input) {
     input,
     "Falha ao excluir checklist",
     (supabase, { boardId, checklistId }) =>
-      deleteRow(supabase.from("checklists").delete().eq("id", checklistId), boardId),
+      deleteAndRefresh(supabase.from("checklists").delete().eq("id", checklistId), boardId),
   );
 }
 
@@ -219,7 +169,7 @@ export async function deleteItem(input) {
     input,
     "Falha ao excluir item",
     (supabase, { boardId, checklistId, itemId }) =>
-      deleteRow(
+      deleteAndRefresh(
         supabase
           .from("checklist_items")
           .delete()

@@ -5,10 +5,14 @@ import { byPosition } from "@/lib/checklists";
 export async function getCardParts(supabase, { boardId, cardId }) {
   const { data, error } = await supabase
     .from("cards")
-    .select("id, checklists(id, title, position, checklist_items(id, content, position, done_at))")
+    .select(
+      "id, checklists(id, title, position, checklist_items(id, content, position, done_at)), comments(id, body, created_at, updated_at)",
+    )
     .eq("id", cardId)
     .eq("board_id", boardId)
     .is("archived_at", null)
+    // Do mais novo para o mais antigo.
+    .order("created_at", { referencedTable: "comments", ascending: false })
     .maybeSingle();
 
   if (error) {
@@ -28,6 +32,13 @@ export async function getCardParts(supabase, { boardId, cardId }) {
         position: item.position,
         done: item.done_at !== null,
       })),
+    })),
+    comments: data.comments.map((comment) => ({
+      id: comment.id,
+      body: comment.body,
+      createdAt: comment.created_at,
+      // Na criação, o banco grava as duas datas iguais. Só a edição muda updated_at.
+      edited: comment.updated_at !== comment.created_at,
     })),
   };
 }
