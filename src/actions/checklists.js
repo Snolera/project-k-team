@@ -11,6 +11,7 @@ import {
 import {
   checklistIdsSchema,
   createChecklistSchema,
+  createItemsSchema,
   itemContentSchema,
   itemDoneSchema,
   itemIdsSchema,
@@ -84,9 +85,8 @@ export async function deleteChecklist(input) {
   );
 }
 
-// Sem position, o item vai para o fim.
-async function insertItem(supabase, { boardId, checklistId, itemId, content, position, done }) {
-  const checklist = await supabase
+function readChecklist(supabase, { boardId, checklistId }) {
+  return supabase
     .from("checklists")
     // cards!inner: o checklist só é encontrado se o card dele passar nos filtros.
     .select("id, checklist_items(id, position), cards!inner(id)")
@@ -94,6 +94,11 @@ async function insertItem(supabase, { boardId, checklistId, itemId, content, pos
     .eq("cards.board_id", boardId)
     .is("cards.archived_at", null)
     .maybeSingle();
+}
+
+// Sem position, o item vai para o fim.
+async function insertItem(supabase, { boardId, checklistId, itemId, content, position, done }) {
+  const checklist = await readChecklist(supabase, { boardId, checklistId });
   if (checklist.error) return { dbError: checklist.error };
   if (!checklist.data) return { error: MESSAGES.checklistNotFound };
 
@@ -118,6 +123,44 @@ async function insertItem(supabase, { boardId, checklistId, itemId, content, pos
 
 export async function createItem(input) {
   return perform(itemContentSchema, input, "Falha ao criar item", insertItem);
+}
+
+// "Item em massa": entram no fim, na ordem recebida. position é a do primeiro, e os outros
+// vêm em seguida. Um insert só: o banco grava todos ou nenhum.
+export async function createItems(input) {
+  return perform(
+    createItemsSchema,
+    input,
+    "Falha ao criar itens em massa",
+    async (supabase, { boardId, checklistId, items }) => {
+      const checklist = await readChecklist(supabase, { boardId, checklistId });
+      if (checklist.error) return { dbError: checklist.error };
+      if (!checklist.data) return { error: MESSAGES.checklistNotFound };
+
+      // Pedido repetido: como entram todos juntos, achar um basta para saber que gravou.
+      const saved = checklist.data.checklist_items;
+      const indexOf = ({ id }) => items.findIndex((item) => item.itemId === id);
+      const existing = saved.find((row) => indexOf(row) >= 0);
+      if (existing) return { ok: true, position: existing.position - indexOf(existing) };
+
+      const position = nextPosition(saved);
+      const now = new Date().toISOString();
+      const { error } = await supabase.from("checklist_items").insert(
+        items.map(({ itemId, content, done }, index) => ({
+          id: itemId,
+          checklist_id: checklistId,
+          content,
+          position: position + index,
+          done_at: done ? now : null,
+        })),
+      );
+      if (error?.code === FOREIGN_KEY_VIOLATION) return { error: MESSAGES.checklistNotFound };
+      if (error) return { dbError: error };
+
+      refreshBoard(boardId);
+      return { ok: true, position };
+    },
+  );
 }
 
 // "Desfazer" da exclusão: o item volta com o mesmo id, lugar e marcação.

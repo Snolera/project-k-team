@@ -30,6 +30,7 @@ const INPUTS = {
   renameChecklist: { ...list, title: "Publicar" },
   deleteChecklist: list,
   createItem: { ...item, content: "Testar" },
+  createItems: { ...list, items: [{ itemId: ITEM, content: "Testar", done: false }] },
   restoreItem: { ...item, content: "Testar", position: 2, done: true },
   updateItem: { ...item, content: "Testar" },
   setItemDone: { ...item, done: true },
@@ -162,6 +163,54 @@ describe("createItem", () => {
 
     expect(await run("createItem")).toEqual({ ok: true, position: 7 });
     expect(supabase.from).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("createItems", () => {
+  const items = [
+    { itemId: ITEM, content: " Testar ", done: false },
+    { itemId: OTHER, content: "Revisar", done: true },
+  ];
+
+  it("grava todos num insert só, no fim e na ordem, e atualiza o quadro", async () => {
+    vi.useFakeTimers({ now: new Date(NOW) });
+    const { read, insert } = mockCreate({ id: LIST, checklist_items: [{ id: CARD, position: 4 }] });
+
+    expect(await run("createItems", { items })).toEqual({ ok: true, position: 5 });
+    expect(read.eq).toHaveBeenCalledWith("cards.board_id", BOARD);
+    expect(read.is).toHaveBeenCalledWith("cards.archived_at", null);
+    expect(insert.insert).toHaveBeenCalledExactlyOnceWith([
+      { id: ITEM, checklist_id: LIST, content: "Testar", position: 5, done_at: null },
+      { id: OTHER, checklist_id: LIST, content: "Revisar", position: 6, done_at: NOW },
+    ]);
+    expect(revalidatePath).toHaveBeenCalledWith(PATH);
+    vi.useRealTimers();
+  });
+
+  it("repetir não duplica, mesmo que um deles já tenha sido excluído", async () => {
+    mockCreate({ id: LIST, checklist_items: [{ id: OTHER, position: 6 }] });
+
+    expect(await run("createItems", { items })).toEqual({ ok: true, position: 5 });
+    expect(supabase.from).toHaveBeenCalledTimes(1);
+  });
+
+  it("avisa quando o checklist não existe mais, antes ou durante a gravação", async () => {
+    mockCreate(null);
+    expect(await run("createItems")).toEqual({ error: LIST_NOT_FOUND });
+
+    mockCreate({ id: LIST, checklist_items: [] }, { data: null, error: { code: "23503" } });
+    expect(await run("createItems")).toEqual({ error: LIST_NOT_FOUND });
+  });
+
+  it.each([
+    ["lista vazia", []],
+    ["mais de 100 itens", Array(101).fill(items[0])],
+    ["um item sem texto", [items[0], { ...items[1], content: " " }]],
+    ["um item longo demais", [{ ...items[0], content: "a".repeat(301) }]],
+    ["id inválido", [{ ...items[0], itemId: "x" }]],
+  ])("recusa %s sem chamar o banco", async (_, invalidItems) => {
+    expect(await run("createItems", { items: invalidItems })).toEqual({ error: GENERIC });
+    expect(supabase.from).not.toHaveBeenCalled();
   });
 });
 

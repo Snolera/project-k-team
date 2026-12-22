@@ -2,6 +2,8 @@
 // Fica fora de validators/ para a tela não levar o Zod para o navegador.
 export const CHECKLIST_TITLE_MAX = 120;
 export const CHECKLIST_ITEM_MAX = 300;
+// Itens por envio em "Item em massa". Limite do app, não do banco.
+export const BULK_ITEMS_MAX = 100;
 
 // Ordem de checklists e itens. O id desempata posições iguais: a ordem não muda de uma
 // carga para outra.

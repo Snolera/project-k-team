@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CHECKLIST_ITEM_MAX, CHECKLIST_TITLE_MAX } from "@/lib/checklists";
+import { BULK_ITEMS_MAX, CHECKLIST_ITEM_MAX, CHECKLIST_TITLE_MAX } from "@/lib/checklists";
 
 const TITLE_REQUIRED = "Digite o título do checklist";
 const CONTENT_REQUIRED = "Digite o texto do item";
@@ -29,6 +29,13 @@ export const renameChecklistSchema = z.strictObject({ ...list, title });
 export const checklistIdsSchema = z.strictObject(list);
 
 export const itemContentSchema = z.strictObject({ ...item, content });
+export const createItemsSchema = z.strictObject({
+  ...list,
+  items: z
+    .array(z.strictObject({ itemId, content, done: z.boolean() }))
+    .min(1)
+    .max(BULK_ITEMS_MAX),
+});
 export const restoreItemSchema = z.strictObject({
   ...item,
   content,
