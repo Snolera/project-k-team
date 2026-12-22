@@ -81,7 +81,9 @@ describe("getBoard", () => {
           id: "k1",
           column_id: "c1",
           title: "Pix",
+          description: null,
           priority: "alta",
+          created_at: "2026-12-19T10:00:00Z",
           due_date: "2026-12-30",
           completed_at: null,
           checklists: [
@@ -112,9 +114,11 @@ describe("getBoard", () => {
             {
               id: "k1",
               title: "Pix",
+              description: "",
               priority: "alta",
               dueDate: "2026-12-30",
               completedAt: null,
+              createdAt: "2026-12-19T10:00:00Z",
               checklistDone: 1,
               checklistTotal: 3,
               imageCount: 2,

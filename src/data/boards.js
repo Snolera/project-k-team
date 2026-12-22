@@ -30,9 +30,11 @@ function toCard({ checklists, attachments, ...card }) {
   return {
     id: card.id,
     title: card.title,
+    description: card.description ?? "",
     priority: card.priority,
     dueDate: card.due_date,
     completedAt: card.completed_at,
+    createdAt: card.created_at,
     checklistDone: items.filter((item) => item.done_at).length,
     checklistTotal: items.length,
     imageCount: attachments[0]?.count ?? 0,
@@ -55,7 +57,8 @@ export async function getBoard(supabase, boardId) {
     supabase
       .from("cards")
       .select(
-        "id, column_id, title, priority, due_date, completed_at, checklists(checklist_items(done_at)), attachments(count)",
+        // description vem junto (até 300 caracteres): o card abre sem outra consulta.
+        "id, column_id, title, description, priority, due_date, completed_at, created_at, checklists(checklist_items(done_at)), attachments(count)",
       )
       .eq("board_id", boardId)
       .is("archived_at", null)
