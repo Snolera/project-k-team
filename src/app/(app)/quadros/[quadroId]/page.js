@@ -4,7 +4,7 @@ import { getBoard } from "@/data/boards";
 import { requireUser } from "@/lib/supabase/auth";
 import { parseBoardId } from "@/validators/boards";
 
-export const metadata = { title: "Quadro · New-Kanban" };
+export const metadata = { title: "Quadro · K-TEAM" };
 
 export default async function QuadroPage({ params }) {
   const { supabase } = await requireUser();

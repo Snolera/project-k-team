@@ -11,7 +11,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata = {
-  title: "New-Kanban",
+  title: "K-TEAM",
   description: "Kanban pessoal",
   // RNF08: fora dos buscadores.
   robots: { index: false, follow: false },
