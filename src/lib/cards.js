@@ -55,3 +55,8 @@ export function formatDate(timestamp) {
 export function formatTime(date) {
   return date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
+
+// Data e hora no fuso do aparelho. Também só no navegador.
+export function formatDateTime(timestamp) {
+  return `${formatDate(timestamp)} às ${formatTime(new Date(timestamp))}`;
+}

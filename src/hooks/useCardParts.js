@@ -11,31 +11,40 @@ import {
   setItemDone,
   updateItem,
 } from "@/actions/checklists";
+import { createComment, deleteComment, updateComment } from "@/actions/comments";
 import { useToast } from "@/components/ui/Toast/Toast";
 import { callAction } from "@/lib/actions";
 import { patchById, putInOrder } from "@/lib/checklists";
-
-const LOAD_ERRORS = {
-  session: { message: "Sua sessão expirou. Entre de novo para ver os checklists." },
-  notFound: { message: "Card não encontrado. Ele pode ter sido arquivado ou apagado." },
-  generic: {
-    message: "Não foi possível carregar os checklists. Confira sua conexão e tente de novo.",
-    canRetry: true,
-  },
-};
+import { createRetryId } from "@/lib/ids";
 
 async function readParts(boardId, cardId, signal) {
   const response = await fetch(`/quadros/${boardId}/cards/${cardId}`, { signal });
   // Sem sessão, o servidor manda para o login e o fetch segue sozinho: chega a página
   // de login com status 200. Sem esta checagem, pareceria uma resposta boa.
-  if (response.redirected) return { status: "error", ...LOAD_ERRORS.session };
-  if (response.status === 404) return { status: "error", ...LOAD_ERRORS.notFound };
-  if (!response.ok) return { status: "error", ...LOAD_ERRORS.generic };
+  if (response.redirected) return { status: "error", failure: "session" };
+  if (response.status === 404) return { status: "error", failure: "notFound" };
+  if (!response.ok) return { status: "error", failure: "generic" };
   return { status: "ready", ...(await response.json()) };
 }
 
-// Checklists do card aberto (cardId; sem card, null). Vive no quadro, e não na janela do
-// card: o "Desfazer" de um item continua valendo se o card for fechado e aberto de novo.
+// Textos de comentário ainda não enviados, por card. Ficam na memória da página: fechar
+// o card não perde o que foi digitado, mas recarregar perde.
+// key: "novo", ou o id do comentário em edição.
+function createDrafts() {
+  const texts = new Map();
+  return {
+    of: (cardId) => ({
+      has: (key) => texts.has(`${cardId} ${key}`),
+      get: (key) => texts.get(`${cardId} ${key}`),
+      set: (key, text) => texts.set(`${cardId} ${key}`, text),
+      delete: (key) => texts.delete(`${cardId} ${key}`),
+    }),
+  };
+}
+
+// Checklists e comentários do card aberto (cardId; sem card, null). Vive no quadro, e não
+// na janela do card: o "Desfazer" de um item e os rascunhos continuam valendo se o card
+// for fechado e aberto de novo.
 export function useCardParts({ boardId, cardId }) {
   const showToast = useToast();
   const [parts, setParts] = useState(null);
@@ -43,12 +52,15 @@ export function useCardParts({ boardId, cardId }) {
   // Última marcação aceita pelo servidor e última tentativa, por item.
   const confirmed = useRef(new Map());
   const latest = useRef(new Map());
+  const [allDrafts] = useState(createDrafts);
+  const [commentRetryId] = useState(createRetryId);
+  const drafts = allDrafts.of(cardId);
 
   useEffect(() => {
     if (!cardId) return undefined;
     const controller = new AbortController();
     readParts(boardId, cardId, controller.signal)
-      .catch(() => ({ status: "error", ...LOAD_ERRORS.generic }))
+      .catch(() => ({ status: "error", failure: "generic" }))
       .then((result) => {
         if (controller.signal.aborted) return;
         confirmed.current.clear();
@@ -63,13 +75,16 @@ export function useCardParts({ boardId, cardId }) {
   const current = parts?.cardId === cardId ? parts : null;
 
   // A resposta pode chegar com outro card aberto: só mexe no card a que ela pertence.
-  function change(update, extra) {
+  function changePart(part, update, extra) {
     setParts((now) =>
       now?.cardId === cardId && now.status === "ready"
-        ? { ...now, ...extra, checklists: update(now.checklists) }
+        ? { ...now, ...extra, [part]: update(now[part]) }
         : now,
     );
   }
+
+  const change = (update, extra) => changePart("checklists", update, extra);
+  const changeComments = (update) => changePart("comments", update);
 
   function changeItems(checklistId, update, extra) {
     change(
@@ -181,13 +196,47 @@ export function useCardParts({ boardId, cardId }) {
     changeItems(checklistId, (items) => putInOrder(items, item), { restoredId: itemId });
   }
 
+  // O id fica aqui, e não no campo: vale também para quem fechou o card depois de uma
+  // falha e mandou o rascunho de novo.
+  async function addComment(body) {
+    const id = commentRetryId.idFor(`${cardId} ${body}`);
+    const result = await callAction(createComment, { boardId, cardId, commentId: id, body });
+    if (!result.ok) return result;
+
+    commentRetryId.reset();
+    // O card pode ter sido fechado e reaberto no meio do envio, com outro texto no campo.
+    if (drafts.get("novo")?.trim() === body) drafts.delete("novo");
+    const comment = { id, body, createdAt: result.createdAt, edited: false };
+    changeComments((list) => [comment, ...list.filter((other) => other.id !== id)]);
+    return { ok: true, id };
+  }
+
+  async function editComment(commentId, body) {
+    const result = await callAction(updateComment, { cardId, commentId, body });
+    if (result.ok) {
+      drafts.delete(commentId);
+      changeComments((list) => patchById(list, commentId, { body, edited: true }));
+    }
+    return result;
+  }
+
+  // Sem volta: só some da tela depois da resposta.
+  async function removeComment(commentId) {
+    const result = await callAction(deleteComment, { cardId, commentId });
+    if (result.ok) changeComments((list) => list.filter(({ id }) => id !== commentId));
+    return result;
+  }
+
   return {
     status: current?.status ?? "loading",
-    message: current?.message,
+    // "session", "notFound" ou "generic": o texto fica em PartFailure.
+    failure: current?.failure,
     checklists: current?.checklists ?? [],
+    comments: current?.comments ?? [],
+    drafts,
     // Item que acabou de voltar: ele recebe o foco ao aparecer.
     restoredId: current?.restoredId ?? null,
-    retry: current?.canRetry ? () => setAttempt((count) => count + 1) : null,
+    retry: current?.failure === "generic" ? () => setAttempt((count) => count + 1) : null,
     addChecklist,
     rename,
     removeChecklist,
@@ -195,5 +244,8 @@ export function useCardParts({ boardId, cardId }) {
     editItem,
     toggleItem,
     removeItem,
+    addComment,
+    editComment,
+    removeComment,
   };
 }

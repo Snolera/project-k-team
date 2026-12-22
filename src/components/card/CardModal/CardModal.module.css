@@ -25,7 +25,7 @@
 .modal:focus,
 .main:focus,
 .side:focus,
-.lists:focus {
+.part:focus {
   outline: none;
 }
 
@@ -79,17 +79,18 @@ button.retry {
 
 .main,
 .side,
-.lists {
+.part {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
 }
 
-/* Só a parte escolhida: 0 descrição, 1 detalhes, 2 checklists. */
+/* Só a parte escolhida: 0 descrição, 1 detalhes, 2 checklists, 3 comentários. */
 .grid:not([data-step="0"]) .main,
 .grid:not([data-step="1"]) .side,
-.grid:not([data-step="2"]) .lists {
+.grid:not([data-step="2"]) .checklists,
+.grid:not([data-step="3"]) .comments {
   display: none;
 }
 
@@ -208,7 +209,7 @@ textarea.text {
   }
 
   .main,
-  .lists,
+  .part,
   .picker {
     grid-column: 1;
     grid-row: 1;
@@ -225,21 +226,21 @@ textarea.text {
   }
 
   /* Nas listas, a parte rola sozinha e o botão fica no rodapé da coluna. */
-  .grid[data-step="2"] {
+  .grid:is([data-step="2"], [data-step="3"]) {
     flex: 1;
     min-height: 0;
     grid-template-rows: minmax(0, 1fr) auto;
   }
 
   /* O respiro de 4px evita cortar o contorno de foco na borda da área que rola. */
-  .grid[data-step="2"] .lists {
+  .grid:is([data-step="2"], [data-step="3"]) .part {
     margin: calc(-1 * var(--space-1));
     padding: var(--space-1);
     overflow-y: auto;
   }
 
   /* Sem mexer na esquerda: ali ficam o respiro e a linha que separa as colunas. */
-  .grid[data-step="2"] .side {
+  .grid:is([data-step="2"], [data-step="3"]) .side {
     margin-block: calc(-1 * var(--space-1));
     margin-right: calc(-1 * var(--space-1));
     padding-block: var(--space-1);
@@ -247,7 +248,7 @@ textarea.text {
     overflow-y: auto;
   }
 
-  .grid[data-step="2"] .picker {
+  .grid:is([data-step="2"], [data-step="3"]) .picker {
     grid-row: 2;
     justify-self: stretch;
     margin-top: var(--space-4);

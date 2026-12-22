@@ -1,0 +1,20 @@
+/* Fonte: Design v1/new-trello.css, .nt-alert. */
+.failure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: var(--font-size-small);
+  line-height: 1.4286;
+}
+
+/* Seletor com o botão junto: precisa ganhar das cores de Button.module.css. */
+.failure button {
+  border-color: var(--on-primary-soft);
+  background: var(--surface);
+}

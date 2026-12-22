@@ -9,6 +9,7 @@ import { PlusIcon } from "@/components/ui/icons";
 import { createRetryId } from "@/lib/ids";
 import Checklist from "../Checklist/Checklist";
 import ChecklistForm from "../ChecklistForm/ChecklistForm";
+import PartFailure from "../PartFailure/PartFailure";
 import styles from "./Checklists.module.css";
 
 function deleteWarning({ items }) {
@@ -83,18 +84,7 @@ export default function Checklists({ parts }) {
     );
   }
 
-  if (parts.status === "error") {
-    return (
-      <div role="alert" className={styles.failure}>
-        <p>{parts.message}</p>
-        {parts.retry && (
-          <Button variant="secondary" onClick={parts.retry}>
-            Tentar de novo
-          </Button>
-        )}
-      </div>
-    );
-  }
+  if (parts.status === "error") return <PartFailure parts={parts} what="checklists" />;
 
   return (
     <div ref={rootRef} className={styles.root}>

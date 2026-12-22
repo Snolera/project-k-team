@@ -18,6 +18,7 @@ const actions = vi.hoisted(() =>
   ),
 );
 vi.mock("@/actions/checklists", () => actions);
+vi.mock("@/actions/comments", () => ({}));
 vi.mock("@/actions/cards", () => ({}));
 vi.mock("@/actions/columns", () => ({}));
 vi.mock("next/navigation", async (original) => ({
@@ -111,7 +112,7 @@ describe("carregar", () => {
     mockCardParts([], { redirected: true });
     render(<Board board={board} />);
 
-    expect(await screen.findByText(/Sua sessão expirou/)).toBeInTheDocument();
+    expect(await screen.findByText(/Sua sessão expirou.*checklists/)).toBeInTheDocument();
     expect(screen.queryByText("Nenhum checklist ainda")).not.toBeInTheDocument();
   });
 });

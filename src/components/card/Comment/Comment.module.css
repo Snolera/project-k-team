@@ -1,0 +1,39 @@
+/* Fonte: Design v1/new-trello.css, .nt-comment. */
+.comment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+/* Recebe o foco por código, logo depois de criado. */
+.comment:focus {
+  outline: none;
+}
+
+.when {
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  line-height: 1.4286;
+}
+
+/* pre-wrap mantém as quebras de linha de quem escreveu. */
+.body {
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* O texto do primeiro botão se alinha ao do comentário. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: calc(-1 * var(--space-3));
+}
+
+button.action {
+  padding-inline: var(--space-3);
+  font-size: var(--font-size-small);
+}

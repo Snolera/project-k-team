@@ -1,0 +1,21 @@
+/* Fonte: Design v1/new-trello.css, .nt-comments. */
+.root,
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.emptyTitle {
+  font-weight: var(--weight-strong);
+}
+
+.emptyText {
+  color: var(--text-muted);
+}

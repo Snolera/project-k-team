@@ -24,13 +24,14 @@ import CardSteps from "../CardSteps/CardSteps";
 import CardViewPicker from "../CardViewPicker/CardViewPicker";
 import CharCounter from "../CharCounter/CharCounter";
 import Checklists from "../Checklists/Checklists";
+import Comments from "../Comments/Comments";
 import SaveStatus from "../SaveStatus/SaveStatus";
 import { createCardSaver } from "./saveCard";
 import styles from "./CardModal.module.css";
 
-// Comentários entram aqui na F5b e Imagens na F6.
-const STEPS = ["Descrição", "Detalhes", "Checklists"];
-const [DESCRIPTION, DETAILS, CHECKLISTS] = STEPS.keys();
+// Imagens entram aqui na F6, antes de Comentários.
+const STEPS = ["Descrição", "Detalhes", "Checklists", "Comentários"];
+const [DESCRIPTION, DETAILS, CHECKLISTS, COMMENTS] = STEPS.keys();
 
 async function saveAfterClose({ title, flush, showToast }) {
   const result = await flush();
@@ -46,7 +47,7 @@ async function saveAfterClose({ title, flush, showToast }) {
 
 // Card aberto. Com `card`, edita; sem ele, cria na coluna `columnId`. O que está
 // digitado vive aqui até ser salvo: o quadro que chega do servidor não mexe nos campos.
-// parts: checklists do card (useCardParts).
+// parts: checklists e comentários do card (useCardParts).
 // failure: { message, retry } de mover ou concluir, que não passam pelo salvamento automático.
 export default function CardModal({
   boardId,
@@ -117,7 +118,13 @@ export default function CardModal({
   function goTo(next) {
     setStep(next);
     // Espera a parte nova aparecer: elemento escondido não recebe foco.
-    requestAnimationFrame(() => gridRef.current?.children[next].focus());
+    // preventScroll: o foco rolaria uma parte comprida e cortaria o começo dela.
+    requestAnimationFrame(() => {
+      const grid = gridRef.current;
+      if (!grid) return;
+      grid.parentElement.scrollTop = 0;
+      grid.children[next].focus({ preventScroll: true });
+    });
   }
 
   return (
@@ -135,7 +142,7 @@ export default function CardModal({
               (card ? contentRef : titleRef).current?.focus();
             }}
             onCloseAutoFocus={onCloseAutoFocus}
-            // Esc num campo de item cancela só a edição (ItemForm), sem fechar o card.
+            // Esc num campo de item ou na edição de um comentário cancela só a edição.
             onEscapeKeyDown={(event) => {
               if (event.target.closest?.("[data-local-escape]")) event.preventDefault();
             }}
@@ -253,11 +260,22 @@ export default function CardModal({
                   tabIndex={-1}
                   role="group"
                   aria-label="Checklists"
-                  className={styles.lists}
+                  className={`${styles.part} ${styles.checklists}`}
                 >
                   <p className={styles.readTitle}>{title}</p>
                   <h3 className={styles.partTitle}>Checklists</h3>
                   {exists && <Checklists parts={parts} />}
+                </div>
+
+                <div
+                  tabIndex={-1}
+                  role="group"
+                  aria-label="Comentários"
+                  className={`${styles.part} ${styles.comments}`}
+                >
+                  <p className={styles.readTitle}>{title}</p>
+                  <h3 className={styles.partTitle}>Comentários</h3>
+                  {exists && <Comments parts={parts} />}
                 </div>
 
                 <div className={styles.picker}>
@@ -269,6 +287,11 @@ export default function CardModal({
                         step: CHECKLISTS,
                         label: STEPS[CHECKLISTS],
                         count: items.length > 0 && `${countDone(items)}/${items.length}`,
+                      },
+                      {
+                        step: COMMENTS,
+                        label: STEPS[COMMENTS],
+                        count: parts.comments.length > 0 && parts.comments.length,
                       },
                     ]}
                     value={step === DETAILS ? DESCRIPTION : step}
