@@ -1,0 +1,27 @@
+/* Fonte: Design v1/new-trello.css, .nt-archive. */
+.view,
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.limit {
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  line-height: 1.4286;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  list-style: none;
+}

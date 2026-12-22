@@ -20,3 +20,6 @@ export function cardCountLabel(count) {
   if (count === 0) return "Nenhum card";
   return count === 1 ? "1 card" : `${count} cards`;
 }
+
+// Título da lista de quadros, para devolver o foco a ele.
+export const BOARDS_TITLE_ID = "titulo-quadros";

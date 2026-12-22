@@ -1,7 +1,7 @@
 "use client";
 
 import Button from "@/components/ui/Button/Button";
-import styles from "./page.module.css";
+import styles from "../page.module.css";
 
 // Error boundary da lista. Em produção o Next não repassa a mensagem do
 // servidor, então o texto daqui é fixo. retry() busca os quadros de novo.

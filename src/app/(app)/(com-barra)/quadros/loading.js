@@ -1,5 +1,5 @@
 import Skeleton from "@/components/ui/Skeleton/Skeleton";
-import styles from "./page.module.css";
+import styles from "../page.module.css";
 
 // Aparece enquanto a página busca os quadros (Next envolve a página num Suspense).
 export default function QuadrosLoading() {

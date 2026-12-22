@@ -1,0 +1,11 @@
+/* Fonte: Design v1/new-trello.css, .nt-bar .nt-btn[aria-current="page"]. */
+.nav {
+  display: flex;
+  gap: var(--space-2);
+}
+
+a.link[aria-current="page"] {
+  color: var(--on-primary-soft);
+  text-decoration: underline 2px var(--primary);
+  text-underline-offset: 8px;
+}
