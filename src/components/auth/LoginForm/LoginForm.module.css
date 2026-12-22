@@ -1,0 +1,19 @@
+/* Fonte: Design v1/new-trello.css, blocos LOGIN e .nt-alert. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.alert {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: var(--font-size-small);
+  line-height: 1.4286;
+}

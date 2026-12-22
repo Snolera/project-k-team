@@ -1,0 +1,33 @@
+/* Fonte: Design v1/new-trello.css, blocos LOGIN e BASE (.nt-h1). */
+.screen {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: var(--space-5) var(--space-4);
+}
+
+.box {
+  width: 100%;
+  max-width: 384px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.title {
+  font-size: var(--font-size-title-2);
+  line-height: 1.3333;
+  font-weight: var(--weight-strong);
+}
+
+.text {
+  color: var(--text-muted);
+}

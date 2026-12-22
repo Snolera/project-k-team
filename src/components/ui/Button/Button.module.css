@@ -1,0 +1,117 @@
+/* Fonte: Design v1/new-trello.css, bloco BOTÃO. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-weight: var(--weight-strong);
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.button:active {
+  transform: scale(0.98);
+}
+
+.primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.primary:hover,
+.primary:active {
+  background: var(--primary-hover);
+}
+
+.secondary {
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
+}
+
+.secondary:hover {
+  border-color: var(--on-primary-soft);
+}
+
+.secondary:active {
+  background: var(--border);
+  border-color: var(--on-primary-soft);
+}
+
+.ghost {
+  color: var(--on-primary-soft);
+}
+
+.ghost:hover {
+  background: var(--primary-soft);
+}
+
+.ghost:active {
+  background: var(--border);
+}
+
+.danger {
+  background: var(--surface);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.danger:hover,
+.danger:active {
+  background: var(--danger-soft);
+}
+
+.dangerSolid {
+  background: var(--danger);
+  color: var(--on-primary);
+}
+
+.dangerSolid:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.button:disabled {
+  background: var(--neutral-soft);
+  border-color: transparent;
+  color: var(--text-muted);
+  cursor: not-allowed;
+  transform: none;
+}
+
+.button[aria-busy="true"] {
+  cursor: progress;
+}
+
+.block {
+  width: 100%;
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button:active {
+    transform: none;
+  }
+}

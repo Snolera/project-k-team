@@ -1,0 +1,32 @@
+/* Fonte: Design v1/new-trello.css, bloco BARRA DO APP. */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 60px;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  margin-right: auto;
+  font-size: var(--font-size-body);
+  font-weight: var(--weight-strong);
+  white-space: nowrap;
+}
+
+.action {
+  padding-inline: var(--space-2);
+  color: var(--text);
+}
+
+@media (min-width: 768px) {
+  .bar {
+    padding-inline: var(--space-5) var(--space-4);
+  }
+
+  .action {
+    padding-inline: var(--space-3);
+  }
+}
