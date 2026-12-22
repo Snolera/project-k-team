@@ -41,6 +41,17 @@
   outline-offset: -2px;
 }
 
+.item[aria-disabled="true"] {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.reason {
+  display: block;
+  font-size: var(--font-size-small);
+  line-height: 1.4286;
+}
+
 @keyframes menu-in {
   from {
     opacity: 0;

@@ -1,0 +1,20 @@
+/* Seletor com o botão junto: precisa ganhar do padding de Button.module.css. */
+button.compact {
+  flex: none;
+  min-width: var(--target);
+  padding-inline: var(--space-3);
+}
+
+.compact .text {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  button.compact {
+    padding-inline: var(--space-4);
+  }
+
+  .compact .text {
+    display: inline;
+  }
+}

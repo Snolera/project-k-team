@@ -1,0 +1,43 @@
+/* Fonte: Design v1/new-trello.css, .nt-toast. */
+.toast {
+  position: fixed;
+  z-index: 40;
+  left: var(--space-4);
+  right: var(--space-4);
+  bottom: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  animation: toast-in var(--duration-base) var(--ease-out);
+}
+
+.error {
+  border-color: var(--danger);
+}
+
+.message {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (min-width: 768px) {
+  .toast {
+    left: var(--space-5);
+    right: auto;
+    bottom: var(--space-5);
+    width: 440px;
+  }
+}

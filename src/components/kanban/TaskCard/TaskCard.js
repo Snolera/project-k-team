@@ -1,0 +1,67 @@
+"use client";
+
+import {
+  AlertIcon,
+  CalendarIcon,
+  ChecklistIcon,
+  DoubleCheckIcon,
+  ImageIcon,
+} from "@/components/ui/icons";
+import { useToday } from "@/hooks/useToday";
+import { formatDueDate, isLate } from "@/lib/cards";
+import PriorityTag from "../PriorityTag/PriorityTag";
+import styles from "./TaskCard.module.css";
+
+// Resumo do card no quadro (RF13). Abrir o card entra na F3c, junto da tela dele.
+export default function TaskCard({ card }) {
+  const today = useToday();
+  const { title, priority, dueDate, completedAt, checklistDone, checklistTotal, imageCount } = card;
+
+  return (
+    <article className={styles.card}>
+      <h3 className={styles.title}>{title}</h3>
+      <div className={styles.row}>
+        <PriorityTag priority={priority} />
+        {completedAt && (
+          <span className={`${styles.badge} ${styles.done}`}>
+            <DoubleCheckIcon />
+            Concluído
+          </span>
+        )}
+        {isLate(card, today) && (
+          <span className={`${styles.badge} ${styles.late}`}>
+            <AlertIcon />
+            Atrasado
+          </span>
+        )}
+        {dueDate && (
+          <span className={styles.meta}>
+            <CalendarIcon />
+            <span className="visually-hidden">Prazo: </span>
+            <time dateTime={dueDate}>{formatDueDate(dueDate)}</time>
+          </span>
+        )}
+        {checklistTotal > 0 && (
+          <span className={styles.meta}>
+            <ChecklistIcon />
+            <span aria-hidden="true">
+              {checklistDone}/{checklistTotal}
+            </span>
+            <span className="visually-hidden">
+              Checklist: {checklistDone} de {checklistTotal}
+            </span>
+          </span>
+        )}
+        {imageCount > 0 && (
+          <span className={styles.meta}>
+            <ImageIcon />
+            <span aria-hidden="true">{imageCount}</span>
+            <span className="visually-hidden">
+              {imageCount === 1 ? "1 imagem" : `${imageCount} imagens`}
+            </span>
+          </span>
+        )}
+      </div>
+    </article>
+  );
+}

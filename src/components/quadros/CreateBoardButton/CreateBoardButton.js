@@ -1,15 +1,22 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button/Button";
 import Dialog from "@/components/ui/Dialog/Dialog";
 import { PlusIcon } from "@/components/ui/icons";
 import BoardForm from "../BoardForm/BoardForm";
 
-// "Criar quadro" abre o formulário num diálogo. Ao fechar, o Radix devolve o
-// foco a este botão, que era o elemento focado quando o diálogo abriu.
+// "Criar quadro" abre o formulário num diálogo e, ao salvar, o quadro novo
+// (doc 2.4). Se a pessoa cancelar, o Radix devolve o foco a este botão.
 export default function CreateBoardButton({ variant = "primary", className }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+
+  function openNewBoard({ boardId }) {
+    setOpen(false);
+    router.push(`/quadros/${boardId}`);
+  }
 
   return (
     <>
@@ -17,7 +24,7 @@ export default function CreateBoardButton({ variant = "primary", className }) {
         Criar quadro
       </Button>
       <Dialog open={open} onOpenChange={setOpen} title="Criar quadro">
-        <BoardForm mode="create" onSuccess={() => setOpen(false)} />
+        <BoardForm mode="create" onSuccess={openNewBoard} />
       </Dialog>
     </>
   );

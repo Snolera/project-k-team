@@ -7,6 +7,8 @@ vi.mock("@/actions/boards", () => ({
   changeBoardContext: vi.fn(),
 }));
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 const { default: BoardList } = await import("./BoardList");
 
 const BOARDS = [

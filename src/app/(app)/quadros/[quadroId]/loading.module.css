@@ -1,0 +1,51 @@
+/* Mesmas medidas de Board.module.css, para a tela não pular quando os cards chegam. */
+.screen {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--target) + var(--space-4));
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.board {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.column {
+  display: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--surface-subtle);
+}
+
+.column:first-child {
+  display: flex;
+  flex: 1;
+}
+
+@media (min-width: 768px) {
+  .board {
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .column,
+  .column:first-child {
+    display: flex;
+    flex: none;
+    width: var(--column-width);
+    border-radius: var(--radius-lg);
+  }
+}

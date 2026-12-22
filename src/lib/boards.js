@@ -15,3 +15,8 @@ export const BOARD_CONTEXTS = BOARD_CONTEXT_OPTIONS.map((option) => option.value
 export function contextLabel(value) {
   return BOARD_CONTEXT_OPTIONS.find((option) => option.value === value)?.label ?? value;
 }
+
+export function cardCountLabel(count) {
+  if (count === 0) return "Nenhum card";
+  return count === 1 ? "1 card" : `${count} cards`;
+}

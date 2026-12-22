@@ -1,0 +1,71 @@
+/* Fonte: Design v1/new-trello.css, .nt-boardhead e .nt-board.
+   100dvh: a barra do navegador do celular não cobre o fim da coluna (HANDOFF 5). */
+.screen {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.heading {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--font-size-body);
+  line-height: 1.5;
+  font-weight: var(--weight-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name:focus-visible {
+  outline-offset: -2px;
+}
+
+.empty {
+  padding: var(--space-5) var(--space-4);
+}
+
+.content,
+.columns {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 768px) {
+  .head {
+    padding: var(--space-2) var(--space-5) var(--space-2) var(--space-3);
+  }
+
+  .name {
+    font-size: var(--font-size-title-3);
+    line-height: 1.4;
+  }
+
+  .columns {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-5);
+    overflow-x: auto;
+  }
+}

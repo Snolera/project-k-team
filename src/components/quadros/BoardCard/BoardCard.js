@@ -1,12 +1,8 @@
 import Link from "next/link";
+import { cardCountLabel } from "@/lib/boards";
 import BoardMenu from "../BoardMenu/BoardMenu";
 import ContextTag from "../ContextTag/ContextTag";
 import styles from "./BoardCard.module.css";
-
-function cardCountLabel(count) {
-  if (count === 0) return "Nenhum card";
-  return count === 1 ? "1 card" : `${count} cards`;
-}
 
 // O link cobre o card inteiro (::after), e o menu fica por cima dele.
 // Assim não há um botão dentro de um link, o que confunde teclado e leitor de tela.
