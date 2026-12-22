@@ -10,6 +10,7 @@ const actions = vi.hoisted(() =>
       "renameChecklist",
       "deleteChecklist",
       "createItem",
+      "createItems",
       "restoreItem",
       "updateItem",
       "setItemDone",
@@ -260,6 +261,84 @@ describe("itens", () => {
 
     await waitFor(() => expect(itemNames()).toEqual(["Testar", "Revisar"]));
     expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument();
+  });
+});
+
+describe("item em massa", () => {
+  const openBulk = async () => {
+    await open();
+    await user.click(screen.getByRole("button", { name: "Item em massa em Publicar" }));
+    return screen.getByRole("textbox", { name: "Itens em massa" });
+  };
+
+  it("cada linha vira um item, sem os símbolos, e o foco volta ao botão", async () => {
+    actions.createItems.mockResolvedValue({ ok: true, position: 2 });
+    const field = await openBulk();
+    expect(field).toHaveFocus();
+    await user.paste('- [ ] Todo ponto tem marca\n\n# "Não faz na v1" está preenchido\n[x] Pronto');
+    await user.click(screen.getByRole("button", { name: "Adicionar 3 itens" }));
+
+    await waitFor(() =>
+      expect(itemNames()).toEqual([
+        "Testar",
+        "Revisar",
+        "Todo ponto tem marca",
+        '"Não faz na v1" está preenchido',
+        "Pronto",
+      ]),
+    );
+    const itemId = expect.stringMatching(UUID);
+    expect(actions.createItems).toHaveBeenCalledExactlyOnceWith({
+      ...IDS,
+      items: [
+        { itemId, content: "Todo ponto tem marca", done: false },
+        { itemId, content: '"Não faz na v1" está preenchido', done: false },
+        { itemId, content: "Pronto", done: true },
+      ],
+    });
+    expect(screen.getByRole("checkbox", { name: "Pronto" })).toBeChecked();
+    expect(screen.getByText("3 itens adicionados.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Item em massa em Publicar" })).toHaveFocus();
+  });
+
+  it("se falhar, mantém o texto; repetir usa os mesmos ids", async () => {
+    actions.createItems.mockResolvedValueOnce(REFUSED).mockResolvedValue({ ok: true, position: 2 });
+    const field = await openBulk();
+    await user.paste("A\nB");
+    await user.click(screen.getByRole("button", { name: "Adicionar 2 itens" }));
+    expect(await screen.findByText(REFUSED.error)).toBeInTheDocument();
+    expect(field).toHaveValue("A\nB");
+    expect(itemNames()).toEqual(["Testar", "Revisar"]);
+
+    await user.click(screen.getByRole("button", { name: "Adicionar 2 itens" }));
+    await waitFor(() => expect(itemNames()).toEqual(["Testar", "Revisar", "A", "B"]));
+    const [first, second] = actions.createItems.mock.calls.map(([input]) => input.items);
+    expect(second).toEqual(first);
+    expect(first[0].itemId).not.toBe(first[1].itemId);
+  });
+
+  it("vazio ou com linha longa demais não é enviado", async () => {
+    const field = await openBulk();
+    await user.click(screen.getByRole("button", { name: "Adicionar itens" }));
+    expect(screen.getByText("Digite pelo menos um item")).toBeInTheDocument();
+
+    await user.click(field);
+    await user.paste(`A\n${"b".repeat(301)}`);
+    await user.click(screen.getByRole("button", { name: "Adicionar 2 itens" }));
+    expect(screen.getByText(/A linha 2 .* Use até 300/)).toBeInTheDocument();
+    expect(field).toHaveFocus();
+    expect(actions.createItems).not.toHaveBeenCalled();
+  });
+
+  it("Esc não perde a lista digitada; com o campo vazio, fecha só o formulário", async () => {
+    const field = await openBulk();
+    await user.type(field, "A{Enter}B{Escape}");
+    expect(field).toHaveValue("A\nB");
+
+    await user.clear(field);
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: "Item em massa em Publicar" })).toHaveFocus();
+    expect(screen.getByRole("dialog", { name: "Pix" })).toBeInTheDocument();
   });
 });
 

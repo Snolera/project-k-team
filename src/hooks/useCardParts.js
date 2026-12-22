@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   createChecklist,
   createItem,
+  createItems,
   deleteChecklist,
   deleteItem,
   renameChecklist,
@@ -139,6 +140,25 @@ export function useCardParts({ boardId, cardId }) {
     return result;
   }
 
+  // items: [{ itemId, content, done }]. Entram todos ou nenhum.
+  async function addItems(checklistId, items) {
+    const result = await callAction(createItems, { boardId, checklistId, items });
+    if (result.ok) {
+      const added = items.map(({ itemId, content, done }, index) => ({
+        id: itemId,
+        content,
+        position: result.position + index,
+        done,
+      }));
+      changeItems(checklistId, (current) => added.reduce(putInOrder, current));
+      showToast({
+        kind: "success",
+        message: items.length === 1 ? "1 item adicionado." : `${items.length} itens adicionados.`,
+      });
+    }
+    return result;
+  }
+
   async function editItem(checklistId, itemId, content) {
     const result = await callAction(updateItem, { boardId, checklistId, itemId, content });
     if (result.ok) changeItems(checklistId, (items) => patchById(items, itemId, { content }));
@@ -241,6 +261,7 @@ export function useCardParts({ boardId, cardId }) {
     rename,
     removeChecklist,
     addItem,
+    addItems,
     editItem,
     toggleItem,
     removeItem,

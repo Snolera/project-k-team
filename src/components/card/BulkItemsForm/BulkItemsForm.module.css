@@ -1,0 +1,10 @@
+/* Altura fixa, com rolagem: uma lista longa empurraria os botões para fora da tela. */
+.field {
+  overflow-y: auto;
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  line-height: 1.4286;
+}
