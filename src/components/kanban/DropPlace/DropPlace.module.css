@@ -1,0 +1,13 @@
+/* Fonte: Design v1/new-trello.css, .nt-drop. */
+.place {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--primary);
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
+  font-size: var(--font-size-small);
+  font-weight: var(--weight-strong);
+}

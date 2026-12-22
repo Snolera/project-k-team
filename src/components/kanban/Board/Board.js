@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { DndContext, DragOverlay } from "@dnd-kit/core";
+import { useReducedMotion } from "motion/react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { Tabs } from "radix-ui";
@@ -12,11 +14,16 @@ import iconButtonStyles from "@/components/ui/IconButton/IconButton.module.css";
 import { BackIcon } from "@/components/ui/icons";
 import { ToastProvider } from "@/components/ui/Toast/Toast";
 import { useCardActions } from "@/hooks/useCardActions";
+import { useCardDrag } from "@/hooks/useCardDrag";
 import { useOpenCard } from "@/hooks/useOpenCard";
 import AddColumnButton from "../AddColumnButton/AddColumnButton";
 import Column from "../Column/Column";
 import ColumnTabs from "../ColumnTabs/ColumnTabs";
+import TaskCard from "../TaskCard/TaskCard";
 import styles from "./Board.module.css";
+
+// O card desliza até o lugar ao ser solto (HANDOFF 7).
+const DROP_ANIMATION = { duration: 250, easing: "cubic-bezier(0.2, 0, 0, 1)" };
 
 // Foca o primeiro que aceitar. Elemento escondido recusa: no celular, é o caso do card que
 // foi para uma coluna que não está na tela.
@@ -47,6 +54,8 @@ function BoardScreen({ board }) {
       lostFocus.current = { cardId, columnId };
     },
   });
+  const { drag, message, contextProps } = useCardDrag({ columns, onMove: move });
+  const reducedMotion = useReducedMotion();
   const { opened, openCard, openNewCard, cardCreated, close } = useOpenCard(columns);
   // Recarregar com um card aberto mostra, no celular, a coluna dele.
   const [selected, setSelected] = useState(opened?.column?.id ?? columns[0]?.id);
@@ -170,27 +179,42 @@ function BoardScreen({ board }) {
             className={styles.content}
           >
             <ColumnTabs columns={columns} />
-            <div className={styles.columns}>
-              {columns.map((column, index) => (
-                <Column
-                  key={column.id}
-                  boardId={board.id}
-                  column={column}
-                  index={index}
-                  columns={columns}
-                  returnedId={failure?.type === "move" ? failure.cardId : null}
-                  onMoveCard={move}
-                  onOpenCard={openCard}
-                  onAddCard={() => {
-                    createdCardId.current = null;
-                    openNewCard(column.id);
-                  }}
-                  onDeleted={() => {
-                    deletedId.current = column.id;
-                  }}
-                />
-              ))}
-            </div>
+            {/* id fixo: sem ele, o servidor e o navegador gerariam números diferentes. */}
+            <DndContext id={`quadro-${board.id}`} {...contextProps}>
+              <div className={styles.columns}>
+                {columns.map((column, index) => (
+                  <Column
+                    key={column.id}
+                    boardId={board.id}
+                    column={column}
+                    index={index}
+                    columns={columns}
+                    returnedId={failure?.type === "move" ? failure.cardId : null}
+                    drag={drag}
+                    onMoveCard={move}
+                    onOpenCard={openCard}
+                    onAddCard={() => {
+                      createdCardId.current = null;
+                      openNewCard(column.id);
+                    }}
+                    onDeleted={() => {
+                      deletedId.current = column.id;
+                    }}
+                  />
+                ))}
+              </div>
+              <DragOverlay dropAnimation={reducedMotion ? null : DROP_ANIMATION}>
+                {drag && !drag.withKeyboard && (
+                  // Só imagem: o card de verdade continua na coluna.
+                  <div inert>
+                    <TaskCard card={drag.card} look="dragging" />
+                  </div>
+                )}
+              </DragOverlay>
+            </DndContext>
+            <p aria-live="assertive" className="visually-hidden">
+              {message}
+            </p>
           </Tabs.Root>
         )}
       </main>

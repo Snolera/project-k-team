@@ -48,6 +48,9 @@ beforeEach(() => {
   Object.values(actions).forEach((action) => action.mockReset());
 });
 
+// O dnd-kit também cria uma região de status; a do aviso é a última.
+const toastStatus = () => screen.getAllByRole("status").at(-1);
+
 async function chooseInMenu(user, columnName, item) {
   await user.click(
     screen.getByRole("button", { name: `Menu da coluna ${columnName}`, hidden: true }),
@@ -150,7 +153,7 @@ it("move a coluna, avisa e devolve o foco ao menu dela", async () => {
     direction: "right",
   });
   await waitFor(() =>
-    expect(screen.getByRole("status")).toHaveTextContent("Coluna Em Produção movida para a direita."),
+    expect(toastStatus()).toHaveTextContent("Coluna Em Produção movida para a direita."),
   );
 
   document.activeElement.blur();
@@ -188,7 +191,7 @@ it("exclui coluna vazia, avisa e leva o foco ao nome do quadro", async () => {
 
   expect(actions.deleteColumn).toHaveBeenCalledWith({ boardId: "b1", columnId: "c2" });
   await waitFor(() =>
-    expect(screen.getByRole("status")).toHaveTextContent("Coluna Banco Dev excluída."),
+    expect(toastStatus()).toHaveTextContent("Coluna Banco Dev excluída."),
   );
 
   rerender(<Board board={{ ...BOARD, columns: [BOARD.columns[0], BOARD.columns[2]] }} />);
@@ -207,7 +210,7 @@ it("sem conexão, mostra o erro e repete a ação em 'Tentar de novo'", async ()
 
   await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
   await waitFor(() => expect(actions.deleteColumn).toHaveBeenCalledTimes(2));
-  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("excluída"));
+  await waitFor(() => expect(toastStatus()).toHaveTextContent("excluída"));
 });
 
 it("não oferece nova tentativa quando repetir não resolve", async () => {
