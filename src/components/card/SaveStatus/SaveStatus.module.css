@@ -1,0 +1,14 @@
+/* Fonte: Design v1/new-trello.css, .nt-modal__bar .nt-meta e .nt-meta--error. */
+.status {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  line-height: 1.4286;
+  font-variant-numeric: tabular-nums;
+}
+
+.error {
+  color: var(--danger);
+  font-weight: var(--weight-strong);
+}

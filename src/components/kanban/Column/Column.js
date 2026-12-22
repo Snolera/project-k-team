@@ -1,4 +1,5 @@
 import { Tabs } from "radix-ui";
+import AddCardButton from "../AddCardButton/AddCardButton";
 import ColumnMenu from "../ColumnMenu/ColumnMenu";
 import CountBadge from "../CountBadge/CountBadge";
 import TaskCard from "../TaskCard/TaskCard";
@@ -6,7 +7,15 @@ import styles from "./Column.module.css";
 
 // forceMount: todas as colunas ficam no HTML. No celular o CSS mostra só a da aba
 // escolhida; a partir de 768px mostra todas lado a lado.
-export default function Column({ boardId, column, index, columnCount, onDeleted }) {
+export default function Column({
+  boardId,
+  column,
+  index,
+  columnCount,
+  onDeleted,
+  onOpenCard,
+  onAddCard,
+}) {
   return (
     <Tabs.Content value={column.id} forceMount className={styles.column} data-column-id={column.id}>
       <div className={styles.head}>
@@ -28,11 +37,12 @@ export default function Column({ boardId, column, index, columnCount, onDeleted 
         <ul className={styles.cards}>
           {column.cards.map((card) => (
             <li key={card.id}>
-              <TaskCard card={card} />
+              <TaskCard card={card} onOpen={onOpenCard} />
             </li>
           ))}
         </ul>
       )}
+      <AddCardButton columnName={column.name} onClick={onAddCard} />
     </Tabs.Content>
   );
 }

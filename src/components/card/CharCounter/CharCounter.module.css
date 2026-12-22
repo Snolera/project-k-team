@@ -1,0 +1,16 @@
+/* Fonte: Design v1/new-trello.css, .nt-counter. */
+.counter {
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  line-height: 1.4286;
+  font-variant-numeric: tabular-nums;
+}
+
+.full {
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}

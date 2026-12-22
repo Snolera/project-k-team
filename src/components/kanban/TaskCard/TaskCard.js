@@ -12,14 +12,19 @@ import { formatDueDate, isLate } from "@/lib/cards";
 import PriorityTag from "../PriorityTag/PriorityTag";
 import styles from "./TaskCard.module.css";
 
-// Resumo do card no quadro (RF13). Abrir o card entra na F3c, junto da tela dele.
-export default function TaskCard({ card }) {
+// Resumo do card no quadro (RF13). O botão do título abre o card e, por CSS, cobre a
+// área toda (HANDOFF 4).
+export default function TaskCard({ card, onOpen }) {
   const today = useToday();
   const { title, priority, dueDate, completedAt, checklistDone, checklistTotal, imageCount } = card;
 
   return (
-    <article className={styles.card}>
-      <h3 className={styles.title}>{title}</h3>
+    <article className={styles.card} data-card-id={card.id}>
+      <h3 className={styles.title}>
+        <button type="button" className={styles.open} onClick={() => onOpen(card.id)}>
+          <span className={styles.text}>{title}</span>
+        </button>
+      </h3>
       <div className={styles.row}>
         <PriorityTag priority={priority} />
         {completedAt && (

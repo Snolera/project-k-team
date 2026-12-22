@@ -39,6 +39,14 @@ export function BackIcon() {
   );
 }
 
+export function ForwardIcon() {
+  return (
+    <svg {...line}>
+      <path d="M5 12h14M12 5l7 7-7 7" />
+    </svg>
+  );
+}
+
 export function CloseIcon() {
   return (
     <svg {...line}>

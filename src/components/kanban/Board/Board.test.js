@@ -8,6 +8,11 @@ const actions = {
   moveColumn: vi.fn(),
   deleteColumn: vi.fn(),
 };
+vi.mock("@/actions/cards", () => ({ createCard: vi.fn(), updateCard: vi.fn() }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original()),
+  useSearchParams: (await import("@/test-utils/fakeSearchParams")).useSearchParams,
+}));
 vi.mock("@/actions/columns", () => ({
   createColumn: (...args) => actions.createColumn(...args),
   renameColumn: (...args) => actions.renameColumn(...args),

@@ -15,7 +15,7 @@ export function useToast() {
   return useContext(ToastContext);
 }
 
-function ToastMessage({ toast, onClose }) {
+function ToastMessage({ toast, raised, onClose }) {
   const [paused, setPaused] = useState(false);
 
   // Sucesso some sozinho; erro fica até a pessoa fechar (HANDOFF 3). A contagem
@@ -28,7 +28,9 @@ function ToastMessage({ toast, onClose }) {
 
   return (
     <div
-      className={`${styles.toast} ${toast.kind === "error" ? styles.error : ""}`}
+      className={[styles.toast, toast.kind === "error" && styles.error, raised && styles.raised]
+        .filter(Boolean)
+        .join(" ")}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -52,7 +54,8 @@ function ToastMessage({ toast, onClose }) {
 }
 
 // Um aviso por vez: o novo substitui o anterior.
-export function ToastProvider({ children }) {
+// raised: no celular, sobe o aviso para não cobrir o botão do fim da tela (HANDOFF 5).
+export function ToastProvider({ children, raised = false }) {
   const [toast, setToast] = useState(null);
 
   const showToast = useCallback((next) => {
@@ -61,7 +64,9 @@ export function ToastProvider({ children }) {
   }, []);
   const close = useCallback(() => setToast(null), []);
 
-  const message = toast && <ToastMessage key={toast.id} toast={toast} onClose={close} />;
+  const message = toast && (
+    <ToastMessage key={toast.id} toast={toast} raised={raised} onClose={close} />
+  );
 
   return (
     <ToastContext value={showToast}>

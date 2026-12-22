@@ -4,24 +4,30 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Tabs } from "radix-ui";
 import ContextTag from "@/components/quadros/ContextTag/ContextTag";
+import CardModal from "@/components/card/CardModal/CardModal";
+import CardNotFound from "@/components/card/CardNotFound/CardNotFound";
 import EmptyState from "@/components/ui/EmptyState/EmptyState";
 import iconButtonStyles from "@/components/ui/IconButton/IconButton.module.css";
 import { BackIcon } from "@/components/ui/icons";
 import { ToastProvider } from "@/components/ui/Toast/Toast";
+import { useOpenCard } from "@/hooks/useOpenCard";
 import AddColumnButton from "../AddColumnButton/AddColumnButton";
 import Column from "../Column/Column";
 import ColumnTabs from "../ColumnTabs/ColumnTabs";
 import styles from "./Board.module.css";
 
-// Tela do quadro. As colunas e os cards vêm sempre do servidor; aqui fica só a
-// aba escolhida no celular.
+// Tela do quadro. As colunas e os cards vêm sempre do servidor; aqui ficam só a aba
+// escolhida no celular e, na URL, o card aberto.
 export default function Board({ board }) {
   const { columns } = board;
-  const [selected, setSelected] = useState(columns[0]?.id);
+  const { opened, openCard, openNewCard, cardCreated, close } = useOpenCard(columns);
+  // Recarregar com um card aberto mostra, no celular, a coluna dele.
+  const [selected, setSelected] = useState(opened?.column?.id ?? columns[0]?.id);
   const [createdId, setCreatedId] = useState(null);
   const titleRef = useRef(null);
   const boardRef = useRef(null);
   const deletedId = useRef(null);
+  const createdCardId = useRef(null);
 
   // A coluna escolhida pode ter sido excluída: nesse caso, vale a primeira.
   const active = columns.some((column) => column.id === selected) ? selected : columns[0]?.id;
@@ -48,13 +54,25 @@ export default function Board({ board }) {
     titleRef.current?.focus();
   }, [columns]);
 
+  // Devolve o foco ao card fechado. Card novo que não chegou a existir devolve ao
+  // "Adicionar card" da coluna; sem nenhum dos dois, vai para o nome do quadro.
+  function focusAfterClose(event, { cardId, columnId }) {
+    event.preventDefault();
+    const id = cardId ?? createdCardId.current;
+    const target =
+      boardRef.current?.querySelector(`[data-card-id="${id}"] button`) ??
+      boardRef.current?.querySelector(`[data-column-id="${columnId}"] [data-add-card]`) ??
+      titleRef.current;
+    target?.focus();
+  }
+
   function handleCreated(columnId) {
     setSelected(columnId);
     setCreatedId(columnId);
   }
 
   return (
-    <ToastProvider>
+    <ToastProvider raised>
       <main className={styles.screen}>
         <header className={styles.head}>
           <Link
@@ -100,6 +118,11 @@ export default function Board({ board }) {
                   column={column}
                   index={index}
                   columnCount={columns.length}
+                  onOpenCard={openCard}
+                  onAddCard={() => {
+                    createdCardId.current = null;
+                    openNewCard(column.id);
+                  }}
                   onDeleted={() => {
                     deletedId.current = column.id;
                   }}
@@ -109,6 +132,30 @@ export default function Board({ board }) {
           </Tabs.Root>
         )}
       </main>
+
+      {opened?.kind === "card" && (
+        <CardModal
+          key={opened.key}
+          boardId={board.id}
+          columnId={opened.column?.id}
+          card={opened.card}
+          onCreated={(cardId) => {
+            createdCardId.current = cardId;
+            cardCreated(cardId);
+          }}
+          onClose={close}
+          onCloseAutoFocus={(event) =>
+            focusAfterClose(event, { cardId: opened.card?.id, columnId: opened.column?.id })
+          }
+        />
+      )}
+      {opened?.kind === "missing" && (
+        <CardNotFound
+          kind={opened.missing}
+          onClose={close}
+          onCloseAutoFocus={(event) => focusAfterClose(event, {})}
+        />
+      )}
     </ToastProvider>
   );
 }

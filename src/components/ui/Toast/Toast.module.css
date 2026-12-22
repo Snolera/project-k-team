@@ -16,6 +16,10 @@
   animation: toast-in var(--duration-base) var(--ease-out);
 }
 
+.raised {
+  bottom: calc(var(--target) + var(--space-6));
+}
+
 .error {
   border-color: var(--danger);
 }
@@ -34,7 +38,8 @@
 }
 
 @media (min-width: 768px) {
-  .toast {
+  .toast,
+  .raised {
     left: var(--space-5);
     right: auto;
     bottom: var(--space-5);

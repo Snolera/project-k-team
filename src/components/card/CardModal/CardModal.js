@@ -1,0 +1,204 @@
+"use client";
+
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { Dialog } from "radix-ui";
+import Button from "@/components/ui/Button/Button";
+import IconButton from "@/components/ui/IconButton/IconButton";
+import { CloseIcon } from "@/components/ui/icons";
+import TextArea from "@/components/ui/TextArea/TextArea";
+import TextField from "@/components/ui/TextField/TextField";
+import { useToast } from "@/components/ui/Toast/Toast";
+import { useAutosave } from "@/hooks/useAutosave";
+import {
+  CARD_DESCRIPTION_MAX,
+  CARD_TITLE_MAX,
+  cardChanges,
+  EMPTY_CARD,
+  toDraft,
+} from "@/lib/cards";
+import CardDetails from "../CardDetails/CardDetails";
+import CardSteps from "../CardSteps/CardSteps";
+import CharCounter from "../CharCounter/CharCounter";
+import SaveStatus from "../SaveStatus/SaveStatus";
+import { createCardSaver } from "./saveCard";
+import styles from "./CardModal.module.css";
+
+// Checklists, Imagens e Comentários entram aqui na F5 e na F6.
+const STEPS = ["Descrição", "Detalhes"];
+
+async function saveAfterClose({ title, flush, showToast }) {
+  const result = await flush();
+  if (result.ok) return;
+  showToast({
+    kind: "error",
+    message: `O card "${title}" não foi salvo. ${result.error}`,
+    action: result.canRetry
+      ? { label: "Tentar de novo", onClick: () => saveAfterClose({ title, flush, showToast }) }
+      : undefined,
+  });
+}
+
+// Card aberto. Com `card`, edita; sem ele, cria na coluna `columnId`. O que está
+// digitado vive aqui até ser salvo: o quadro que chega do servidor não mexe nos campos.
+export default function CardModal({ boardId, columnId, card, onCreated, onClose, onCloseAutoFocus }) {
+  const [cardId, setCardId] = useState(card?.id ?? null);
+  const [save] = useState(() =>
+    createCardSaver({ boardId, columnId, cardId: card?.id, onCreated: setCardId }),
+  );
+  const { draft, status, change, flush, hasChanges } = useAutosave({
+    initial: card ? toDraft(card) : EMPTY_CARD,
+    getChanges: cardChanges,
+    save,
+  });
+  const [step, setStep] = useState(0);
+  const [titleTouched, setTitleTouched] = useState(false);
+  const showToast = useToast();
+  const counterId = useId();
+  const titleRef = useRef(null);
+  const contentRef = useRef(null);
+  const gridRef = useRef(null);
+
+  const exists = cardId !== null;
+  const title = draft.title.trim();
+  const titleError = titleTouched && !title ? "Digite o título do card" : undefined;
+
+  const announceCreated = useEffectEvent((id) => onCreated(id));
+  useEffect(() => {
+    if (cardId) announceCreated(cardId);
+  }, [cardId]);
+
+  // Ao fechar (X, Esc ou Voltar do navegador) envia o que ainda não foi. A tela já
+  // saiu, então uma falha aparece no aviso do quadro, que permite repetir o envio.
+  const leave = useEffectEvent(() => {
+    if (hasChanges()) saveAfterClose({ title: title || card?.title, flush, showToast });
+  });
+  useEffect(() => () => leave(), []);
+
+  // Ao sair de um campo, salva sem esperar os 500ms. Depois de uma falha, não: o alerta
+  // sumiria no meio do clique e os botões mudariam de lugar debaixo do mouse.
+  function commit() {
+    if (status.kind !== "error") flush();
+  }
+
+  function goTo(next) {
+    setStep(next);
+    // Espera a parte nova aparecer: elemento escondido não recebe foco.
+    requestAnimationFrame(() => gridRef.current?.children[next].focus());
+  }
+
+  return (
+    <Dialog.Root open onOpenChange={onClose}>
+      <Dialog.Portal>
+        <Dialog.Overlay className={styles.scrim}>
+          <Dialog.Content
+            ref={contentRef}
+            className={styles.modal}
+            aria-describedby={undefined}
+            onOpenAutoFocus={(event) => {
+              // Card novo: cursor no título. Card existente: o foco fica na janela,
+              // para não abrir o teclado do celular em quem só quer ler.
+              event.preventDefault();
+              (card ? contentRef : titleRef).current?.focus();
+            }}
+            onCloseAutoFocus={onCloseAutoFocus}
+          >
+            <Dialog.Title className="visually-hidden">{title || "Card novo"}</Dialog.Title>
+
+            <div className={styles.bar}>
+              <SaveStatus status={status} exists={exists} />
+              <span className={styles.stepCount}>
+                {step + 1} de {STEPS.length}
+              </span>
+              <Dialog.Close asChild>
+                <IconButton label="Fechar card" icon={<CloseIcon />} />
+              </Dialog.Close>
+            </div>
+
+            <div className={styles.scroll}>
+              {status.kind === "error" && (
+                <div role="alert" className={styles.alert}>
+                  <p>{status.message}</p>
+                  {status.canRetry && (
+                    <Button variant="secondary" className={styles.retry} onClick={flush}>
+                      Tentar de novo
+                    </Button>
+                  )}
+                </div>
+              )}
+
+              {/* data-step decide, no CSS, a parte visível até 1023px. */}
+              <div ref={gridRef} className={styles.grid} data-step={step}>
+                <div
+                  tabIndex={-1}
+                  role="group"
+                  aria-label="Descrição"
+                  className={styles.main}
+                >
+                  <TextField
+                    ref={titleRef}
+                    label={
+                      <>
+                        Título <span className={styles.required}>(obrigatório)</span>
+                      </>
+                    }
+                    placeholder="Ex: Método de Pagamento"
+                    autoComplete="off"
+                    required
+                    maxLength={CARD_TITLE_MAX}
+                    className={styles.title}
+                    value={draft.title}
+                    error={titleError}
+                    onChange={(event) => {
+                      setTitleTouched(true);
+                      change({ title: event.target.value });
+                    }}
+                    onBlur={commit}
+                  />
+                  <div className={styles.description}>
+                    <TextArea
+                      label="Descrição"
+                      placeholder="Ex: Criar a tela de pagamento com Pix, cartão e boleto. No boleto, avisar que o pagamento está pendente."
+                      maxLength={CARD_DESCRIPTION_MAX}
+                      className={styles.text}
+                      describedBy={counterId}
+                      value={draft.description}
+                      onChange={(event) => change({ description: event.target.value })}
+                      onBlur={commit}
+                    />
+                    <CharCounter
+                      id={counterId}
+                      value={draft.description.length}
+                      max={CARD_DESCRIPTION_MAX}
+                    />
+                  </div>
+                </div>
+
+                <div
+                  tabIndex={-1}
+                  role="group"
+                  aria-label="Detalhes"
+                  className={styles.side}
+                >
+                  <p className={styles.readTitle}>{title}</p>
+                  <CardDetails
+                    draft={draft}
+                    createdAt={card?.createdAt}
+                    onChange={change}
+                    onCommit={commit}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <CardSteps
+              steps={STEPS}
+              value={step}
+              onChange={goTo}
+              canAdvance={exists && title !== ""}
+            />
+          </Dialog.Content>
+        </Dialog.Overlay>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
