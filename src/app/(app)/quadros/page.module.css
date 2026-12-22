@@ -1,4 +1,4 @@
-/* Fonte: Design v1/new-trello.css, .nt-page e .nt-h1. */
+/* Fonte: Design v1/new-trello.css, .nt-page, .nt-pagehead, .nt-h1, .nt-alert e .nt-boards. */
 .page {
   width: 100%;
   max-width: 1184px;
@@ -6,7 +6,13 @@
   padding: var(--space-5) var(--space-4) var(--space-7);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-5);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 .title {
@@ -15,8 +21,42 @@
   font-weight: var(--weight-strong);
 }
 
-.text {
-  color: var(--text-muted);
+.alert {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: var(--font-size-small);
+  line-height: 1.4286;
+}
+
+.alertAction {
+  background: var(--surface);
+  border-color: var(--on-primary-soft);
+}
+
+.skeletonList {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skeletonCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
 }
 
 @media (min-width: 768px) {
@@ -24,10 +64,25 @@
     padding: var(--space-6) var(--space-5) var(--space-7);
   }
 
+  .head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
   .title {
     font-size: var(--font-size-title-1);
     line-height: 1.2667;
     font-weight: var(--weight-bold);
     letter-spacing: -0.3px;
+  }
+
+  .skeletonList {
+    grid-template-columns: repeat(auto-fill, minmax(var(--column-width), 1fr));
+    gap: var(--space-4);
+  }
+
+  .skeletonCard {
+    min-height: 96px;
   }
 }

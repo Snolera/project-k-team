@@ -1,0 +1,16 @@
+/* Fonte: Design v1/new-trello.css, .nt-tag e .nt-tag--context. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: var(--font-size-caption);
+  line-height: 1.3333;
+  font-weight: var(--weight-strong);
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}

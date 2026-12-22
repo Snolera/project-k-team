@@ -1,0 +1,83 @@
+/* Fonte: Design v1/new-trello.css, .nt-boardcard, .nt-stretch, .nt-over, .nt-row e .nt-meta. */
+.card {
+  position: relative;
+  height: 100%;
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-2) var(--space-2) var(--space-4) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.card:hover {
+  border-color: var(--border-strong);
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding-top: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.name {
+  font-size: var(--font-size-body);
+  line-height: 1.4;
+  font-weight: var(--weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.link {
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* A área clicável do link cobre o card inteiro. */
+.link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.link:focus-visible::after {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.meta {
+  font-size: var(--font-size-small);
+  line-height: 1.4286;
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fica acima do ::after do link, para o menu receber o clique. */
+.over {
+  position: relative;
+  z-index: 1;
+}
+
+@media (min-width: 768px) {
+  .card {
+    min-height: 96px;
+  }
+}

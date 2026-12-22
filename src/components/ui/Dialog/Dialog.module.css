@@ -1,0 +1,49 @@
+/* Fonte: Design v1/new-trello.css, .nt-scrim e .nt-dialog.
+   No canvas o fundo é absolute (cada desenho é uma moldura); no app ele cobre a janela. */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: var(--scrim);
+  overflow-y: auto;
+}
+
+.dialog {
+  width: 100%;
+  max-width: 448px;
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.dialog[data-state="open"] {
+  animation: dialog-in var(--duration-slow) var(--ease-out);
+}
+
+.title {
+  font-size: var(--font-size-title-3);
+  line-height: 1.4;
+  font-weight: var(--weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.description {
+  color: var(--text-muted);
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

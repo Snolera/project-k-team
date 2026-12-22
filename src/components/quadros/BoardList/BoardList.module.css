@@ -1,0 +1,18 @@
+/* Fonte: Design v1/new-trello.css, .nt-boards.
+   Celular: lista. A partir de 768px: grade com cards de no mínimo 296px, o que
+   dá 2 colunas em 768 e 3 a partir de 1024 (HANDOFF 5). */
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .list {
+    grid-template-columns: repeat(auto-fill, minmax(var(--column-width), 1fr));
+    gap: var(--space-4);
+  }
+}

@@ -1,0 +1,33 @@
+/* Fonte: Design v1/new-trello.css, .nt-iconbtn. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.button:hover,
+.button[aria-expanded="true"] {
+  background: var(--border);
+  color: var(--text);
+}
+
+.button:active {
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
+}
+
+.button:disabled {
+  color: var(--border-strong);
+  background: transparent;
+  cursor: not-allowed;
+}

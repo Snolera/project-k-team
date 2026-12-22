@@ -1,0 +1,22 @@
+/* Fonte: Design v1/new-trello.css, .nt-empty e .nt-empty--center. */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-7) var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.title {
+  font-size: var(--font-size-body);
+  line-height: 1.5;
+  font-weight: var(--weight-strong);
+}
+
+.text {
+  max-width: 40ch;
+  color: var(--text-muted);
+}
