@@ -20,8 +20,18 @@
   bottom: calc(var(--target) + var(--space-6));
 }
 
+/* A mensagem de erro é mais longa: em tela estreita, o botão desce para a linha de baixo. */
 .error {
+  flex-wrap: wrap;
   border-color: var(--danger);
+}
+
+.error .message {
+  flex: 1 1 200px;
+}
+
+.error .action {
+  order: 1;
 }
 
 .message {

@@ -14,6 +14,7 @@ import iconButtonStyles from "@/components/ui/IconButton/IconButton.module.css";
 import { BackIcon } from "@/components/ui/icons";
 import { ToastProvider } from "@/components/ui/Toast/Toast";
 import { useCardActions } from "@/hooks/useCardActions";
+import { useCardParts } from "@/hooks/useCardParts";
 import { useCardDrag } from "@/hooks/useCardDrag";
 import { useOpenCard } from "@/hooks/useOpenCard";
 import AddColumnButton from "../AddColumnButton/AddColumnButton";
@@ -57,6 +58,7 @@ function BoardScreen({ board }) {
   const { drag, message, contextProps } = useCardDrag({ columns, onMove: move });
   const reducedMotion = useReducedMotion();
   const { opened, openCard, openNewCard, cardCreated, close } = useOpenCard(columns);
+  const parts = useCardParts({ boardId: board.id, cardId: opened?.id ?? null });
   // Recarregar com um card aberto mostra, no celular, a coluna dele.
   const [selected, setSelected] = useState(opened?.column?.id ?? columns[0]?.id);
   const [createdId, setCreatedId] = useState(null);
@@ -226,6 +228,7 @@ function BoardScreen({ board }) {
           columnId={opened.column?.id}
           card={opened.card}
           columns={columns}
+          parts={parts}
           failure={failure?.cardId === opened.card?.id ? failure : null}
           onMove={move}
           onComplete={setCompleted}

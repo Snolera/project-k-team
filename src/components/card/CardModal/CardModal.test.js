@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, vi } from "vitest";
+import { mockCardParts } from "@/test-utils/fakeCardParts";
 
 const createCard = vi.fn();
 const updateCard = vi.fn();
@@ -48,6 +49,7 @@ let user;
 
 beforeEach(() => {
   user = userEvent.setup();
+  mockCardParts();
   createCard.mockReset().mockResolvedValue({ ok: true, cardId: "k9" });
   updateCard.mockReset().mockResolvedValue({ ok: true });
   window.history.replaceState(null, "", "/quadros/b1");
@@ -148,7 +150,7 @@ it("as setas trocam de parte e levam o foco para ela", async () => {
   await openPix();
 
   await user.click(screen.getByRole("button", { name: "Ir para Detalhes" }));
-  expect(screen.getByText("2 de 2")).toBeInTheDocument();
+  expect(screen.getByText("2 de 3")).toBeInTheDocument();
   await waitFor(() => expect(screen.getByRole("group", { name: "Detalhes" })).toHaveFocus());
 
   await user.click(screen.getByRole("button", { name: "Voltar para Descrição" }));
@@ -173,8 +175,8 @@ it("se falhar, mantém o texto, explica e tenta de novo", async () => {
   await openPix();
 
   await user.type(title(), "!");
-  const alert = await within(screen.getByRole("dialog")).findByRole("alert");
-  expect(alert).toHaveTextContent("Confira sua conexão");
+  const message = await within(screen.getByRole("dialog")).findByText(/Confira sua conexão/);
+  const alert = message.closest('[role="alert"]');
   expect(saveStatus()).toHaveTextContent("Não salvo");
   expect(title()).toHaveValue("Pix!");
 
@@ -279,10 +281,10 @@ it("depois de uma falha, sair do campo não repete o envio nem some com o alerta
   await openPix();
   await user.type(title(), "!");
   const modal = within(screen.getByRole("dialog"));
-  await modal.findByRole("alert");
+  await modal.findByText("Não foi possível salvar.");
 
   await user.tab();
 
-  expect(modal.getByRole("alert")).toBeInTheDocument();
+  expect(modal.getByText("Não foi possível salvar.")).toBeInTheDocument();
   expect(updateCard).toHaveBeenCalledTimes(1);
 });

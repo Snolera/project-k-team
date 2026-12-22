@@ -7,7 +7,7 @@ import IconButton from "@/components/ui/IconButton/IconButton";
 import { ArchiveIcon, CloseIcon } from "@/components/ui/icons";
 import TextArea from "@/components/ui/TextArea/TextArea";
 import TextField from "@/components/ui/TextField/TextField";
-import { useToast } from "@/components/ui/Toast/Toast";
+import { ToastOutlet, useToast } from "@/components/ui/Toast/Toast";
 import { useAutosave } from "@/hooks/useAutosave";
 import {
   CARD_DESCRIPTION_MAX,
@@ -16,17 +16,21 @@ import {
   EMPTY_CARD,
   toDraft,
 } from "@/lib/cards";
+import { countDone } from "@/lib/checklists";
 import CardColumn from "../CardColumn/CardColumn";
 import CardComplete from "../CardComplete/CardComplete";
 import CardDetails from "../CardDetails/CardDetails";
 import CardSteps from "../CardSteps/CardSteps";
+import CardViewPicker from "../CardViewPicker/CardViewPicker";
 import CharCounter from "../CharCounter/CharCounter";
+import Checklists from "../Checklists/Checklists";
 import SaveStatus from "../SaveStatus/SaveStatus";
 import { createCardSaver } from "./saveCard";
 import styles from "./CardModal.module.css";
 
-// Checklists, Imagens e Comentários entram aqui na F5 e na F6.
-const STEPS = ["Descrição", "Detalhes"];
+// Comentários entram aqui na F5b e Imagens na F6.
+const STEPS = ["Descrição", "Detalhes", "Checklists"];
+const [DESCRIPTION, DETAILS, CHECKLISTS] = STEPS.keys();
 
 async function saveAfterClose({ title, flush, showToast }) {
   const result = await flush();
@@ -42,12 +46,14 @@ async function saveAfterClose({ title, flush, showToast }) {
 
 // Card aberto. Com `card`, edita; sem ele, cria na coluna `columnId`. O que está
 // digitado vive aqui até ser salvo: o quadro que chega do servidor não mexe nos campos.
+// parts: checklists do card (useCardParts).
 // failure: { message, retry } de mover ou concluir, que não passam pelo salvamento automático.
 export default function CardModal({
   boardId,
   columnId,
   card,
   columns,
+  parts,
   failure,
   onMove,
   onComplete,
@@ -75,6 +81,8 @@ export default function CardModal({
 
   const exists = cardId !== null;
   const title = draft.title.trim();
+  const locked = !exists || title === "";
+  const items = parts.checklists.flatMap((checklist) => checklist.items);
   const titleError = titleTouched && !title ? "Digite o título do card" : undefined;
 
   const announceCreated = useEffectEvent((id) => onCreated(id));
@@ -127,6 +135,10 @@ export default function CardModal({
               (card ? contentRef : titleRef).current?.focus();
             }}
             onCloseAutoFocus={onCloseAutoFocus}
+            // Esc num campo de item cancela só a edição (ItemForm), sem fechar o card.
+            onEscapeKeyDown={(event) => {
+              if (event.target.closest?.("[data-local-escape]")) event.preventDefault();
+            }}
           >
             <Dialog.Title className="visually-hidden">{title || "Card novo"}</Dialog.Title>
 
@@ -236,6 +248,34 @@ export default function CardModal({
                     </Button>
                   )}
                 </div>
+
+                <div
+                  tabIndex={-1}
+                  role="group"
+                  aria-label="Checklists"
+                  className={styles.lists}
+                >
+                  <p className={styles.readTitle}>{title}</p>
+                  <h3 className={styles.partTitle}>Checklists</h3>
+                  {exists && <Checklists parts={parts} />}
+                </div>
+
+                <div className={styles.picker}>
+                  {/* "Detalhes" está sempre à direita nesta largura: não entra na lista. */}
+                  <CardViewPicker
+                    views={[
+                      { step: DESCRIPTION, label: STEPS[DESCRIPTION] },
+                      {
+                        step: CHECKLISTS,
+                        label: STEPS[CHECKLISTS],
+                        count: items.length > 0 && `${countDone(items)}/${items.length}`,
+                      },
+                    ]}
+                    value={step === DETAILS ? DESCRIPTION : step}
+                    onChange={setStep}
+                    disabled={locked}
+                  />
+                </div>
               </div>
             </div>
 
@@ -243,8 +283,9 @@ export default function CardModal({
               steps={STEPS}
               value={step}
               onChange={goTo}
-              canAdvance={exists && title !== ""}
+              canAdvance={!locked}
             />
+            <ToastOutlet />
           </Dialog.Content>
         </Dialog.Overlay>
       </Dialog.Portal>

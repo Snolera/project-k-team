@@ -47,6 +47,14 @@ export function ForwardIcon() {
   );
 }
 
+export function ChevronIcon() {
+  return (
+    <svg {...line}>
+      <path d="M6 15l6-6 6 6" />
+    </svg>
+  );
+}
+
 export function MoveIcon() {
   return (
     <svg {...line}>

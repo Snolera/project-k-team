@@ -1,6 +1,13 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from "react";
 import Button from "@/components/ui/Button/Button";
 import IconButton from "@/components/ui/IconButton/IconButton";
 import { CloseIcon } from "@/components/ui/icons";
@@ -11,6 +18,8 @@ const SUCCESS_DURATION = 6000;
 const ACTION_DURATION = 10000;
 
 const ToastContext = createContext(null);
+// Separado do showToast: quem só dispara avisos não redesenha a cada aviso.
+const ToastStateContext = createContext(null);
 
 // showToast({ kind: "success" | "error", message, action: { label, onClick } })
 export function useToast() {
@@ -42,6 +51,7 @@ function ToastMessage({ toast, raised, onClose }) {
       {toast.action && (
         <Button
           variant="ghost"
+          className={styles.action}
           onClick={() => {
             onClose();
             toast.action.onClick();
@@ -55,10 +65,37 @@ function ToastMessage({ toast, raised, onClose }) {
   );
 }
 
+// As duas regiões ficam sempre na página: o leitor de tela só anuncia o que muda dentro
+// de uma região que já existia.
+function ToastRegions({ toast, raised, onClose }) {
+  const message = toast && (
+    <ToastMessage key={toast.id} toast={toast} raised={raised} onClose={onClose} />
+  );
+  return (
+    <>
+      <div role="status">{toast?.kind === "success" && message}</div>
+      <div role="alert">{toast?.kind === "error" && message}</div>
+    </>
+  );
+}
+
+// Lugar dos avisos dentro de uma janela que prende o foco, como o card aberto.
+// Por quê: fora dela, Tab não chega ao "Desfazer", e o clique contaria como clique fora
+// e fecharia a janela. Enquanto existir, os avisos aparecem aqui e não no fim da página.
+export function ToastOutlet() {
+  const { setHosted, ...regions } = useContext(ToastStateContext);
+  useLayoutEffect(() => {
+    setHosted(true);
+    return () => setHosted(false);
+  }, [setHosted]);
+  return <ToastRegions {...regions} />;
+}
+
 // Um aviso por vez: o novo substitui o anterior.
 // raised: no celular, sobe o aviso para não cobrir o botão do fim da tela (HANDOFF 5).
 export function ToastProvider({ children, raised = false }) {
   const [toast, setToast] = useState(null);
+  const [hosted, setHosted] = useState(false);
 
   const showToast = useCallback((next) => {
     // id novo a cada aviso: a contagem recomeça mesmo se o texto for igual.
@@ -66,17 +103,14 @@ export function ToastProvider({ children, raised = false }) {
   }, []);
   const close = useCallback(() => setToast(null), []);
 
-  const message = toast && (
-    <ToastMessage key={toast.id} toast={toast} raised={raised} onClose={close} />
-  );
+  const regions = { toast, raised, onClose: close };
 
   return (
     <ToastContext value={showToast}>
-      {children}
-      {/* As duas regiões ficam sempre na página: o leitor de tela só anuncia o que
-          muda dentro de uma região que já existia. */}
-      <div role="status">{toast?.kind === "success" && message}</div>
-      <div role="alert">{toast?.kind === "error" && message}</div>
+      <ToastStateContext value={{ ...regions, setHosted }}>
+        {children}
+        {!hosted && <ToastRegions {...regions} />}
+      </ToastStateContext>
     </ToastContext>
   );
 }

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, vi } from "vitest";
+import { mockCardParts } from "@/test-utils/fakeCardParts";
 
 const actions = {
   archiveCard: vi.fn(),
@@ -74,6 +75,7 @@ const toast = (text) => waitFor(() => expect(screen.getByText(text)).toBeInTheDo
 let user;
 
 beforeEach(() => {
+  mockCardParts();
   user = userEvent.setup();
   Object.values(actions).forEach((action) => action.mockReset().mockResolvedValue({ ok: true }));
   window.history.replaceState(null, "", "/quadros/b1");
@@ -218,12 +220,12 @@ describe("Concluir", () => {
     await openPix();
 
     await user.click(modal().getByRole("button", { name: "Marcar como concluído" }));
-    const alert = await modal().findByRole("alert");
-    expect(alert).toHaveTextContent('O card "Pix" não foi concluído.');
+    const message = await modal().findByText(/O card "Pix" não foi concluído\./);
+    const alert = message.closest('[role="alert"]');
     expect(modal().getByRole("button", { name: "Marcar como concluído" })).toBeInTheDocument();
 
     await user.click(within(alert).getByRole("button", { name: "Tentar de novo" }));
-    await waitFor(() => expect(modal().queryByRole("alert")).not.toBeInTheDocument());
+    await waitFor(() => expect(modal().queryByText(/não foi concluído/)).not.toBeInTheDocument());
     expect(modal().getByText(/Concluído em/)).toBeInTheDocument();
   });
 
@@ -286,7 +288,7 @@ describe("Arquivar", () => {
     fireEvent.change(modal().getByLabelText(/^Título/), { target: { value: "Pix 2" } });
     await archivePix();
 
-    expect(await modal().findByRole("alert")).toHaveTextContent("Não foi possível salvar");
+    expect(await modal().findByText(/Não foi possível salvar/)).toBeInTheDocument();
     expect(modal().getByLabelText(/^Título/)).toHaveValue("Pix 2");
     expect(actions.archiveCard).not.toHaveBeenCalled();
   });

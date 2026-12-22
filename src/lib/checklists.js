@@ -2,3 +2,20 @@
 // Fica fora de validators/ para a tela não levar o Zod para o navegador.
 export const CHECKLIST_TITLE_MAX = 120;
 export const CHECKLIST_ITEM_MAX = 300;
+
+// Ordem de checklists e itens. O id desempata posições iguais: a ordem não muda de uma
+// carga para outra.
+export const byPosition = (a, b) => a.position - b.position || (a.id < b.id ? -1 : 1);
+
+// Põe na lista, no lugar certo. Se o id já está nela, troca.
+export function putInOrder(list, entry) {
+  return [...list.filter(({ id }) => id !== entry.id), entry].toSorted(byPosition);
+}
+
+export function patchById(list, id, change) {
+  return list.map((entry) => (entry.id === id ? { ...entry, ...change } : entry));
+}
+
+export function countDone(items) {
+  return items.filter((item) => item.done).length;
+}

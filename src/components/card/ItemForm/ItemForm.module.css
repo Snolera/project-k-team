@@ -1,0 +1,32 @@
+/* Fonte: Design v1/new-trello.css, .nt-itemedit. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
+/* Cresce com o texto; onde não houver suporte, dá para puxar pela borda. */
+textarea.field {
+  min-height: var(--target);
+  field-sizing: content;
+}
+
+.error {
+  color: var(--danger);
+  font-size: var(--font-size-small);
+  line-height: 1.4286;
+}
+
+.error:empty {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

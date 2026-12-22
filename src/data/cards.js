@@ -1,5 +1,4 @@
-// O id desempata posições iguais: a ordem não muda de uma carga para outra.
-const byPosition = (a, b) => a.position - b.position || (a.id < b.id ? -1 : 1);
+import { byPosition } from "@/lib/checklists";
 
 // Partes do card que só são lidas quando ele abre, para o quadro continuar leve.
 // Devolve null se o card não existe, está arquivado, é de outro quadro ou de outra pessoa.

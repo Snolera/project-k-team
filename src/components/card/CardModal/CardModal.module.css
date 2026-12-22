@@ -24,7 +24,8 @@
 /* O foco vai para a janela ou para a parte por código, só para o leitor de tela. */
 .modal:focus,
 .main:focus,
-.side:focus {
+.side:focus,
+.lists:focus {
   outline: none;
 }
 
@@ -77,16 +78,25 @@ button.retry {
 }
 
 .main,
-.side {
+.side,
+.lists {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
 }
 
-.grid[data-step="0"] .side,
-.grid[data-step="1"] .main {
+/* Só a parte escolhida: 0 descrição, 1 detalhes, 2 checklists. */
+.grid:not([data-step="0"]) .main,
+.grid:not([data-step="1"]) .side,
+.grid:not([data-step="2"]) .lists {
   display: none;
+}
+
+.partTitle {
+  font-size: var(--font-size-title-3);
+  line-height: 1.4;
+  font-weight: var(--weight-strong);
 }
 
 .required {
@@ -109,6 +119,8 @@ input.title {
 }
 
 .readTitle {
+  /* Sem isto, a coluna que rola espreme o título até ele sumir. */
+  flex: none;
   overflow: hidden;
   font-size: var(--font-size-title-3);
   line-height: 1.4;
@@ -168,24 +180,84 @@ textarea.text {
   }
 
   .stepCount,
-  .readTitle {
+  .side .readTitle {
     display: none;
   }
 
+  /* O botão "Mostrar" já diz o nome da parte: o título fica só para o leitor de tela. */
+  .partTitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   .grid {
-    flex: 1;
+    flex: 1 0 auto;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 296px;
+    grid-template-rows: auto 1fr;
     column-gap: var(--space-6);
   }
 
-  /* As duas partes juntas, qualquer que seja a escolhida nas telas menores. */
-  .grid[data-step] .main,
-  .grid[data-step] .side {
+  /* "Detalhes" fica sempre à direita. Quem o abriu numa tela menor vê a Descrição. */
+  .grid[data-step] .side,
+  .grid[data-step="1"] .main {
     display: flex;
   }
 
-  .side {
+  .main,
+  .lists,
+  .picker {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  /* Na Descrição, o botão divide a linha com o contador, logo abaixo do campo. */
+  .picker {
+    align-self: end;
+    justify-self: start;
+  }
+
+  .description > p {
+    min-height: var(--target);
+  }
+
+  /* Nas listas, a parte rola sozinha e o botão fica no rodapé da coluna. */
+  .grid[data-step="2"] {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  /* O respiro de 4px evita cortar o contorno de foco na borda da área que rola. */
+  .grid[data-step="2"] .lists {
+    margin: calc(-1 * var(--space-1));
+    padding: var(--space-1);
+    overflow-y: auto;
+  }
+
+  /* Sem mexer na esquerda: ali ficam o respiro e a linha que separa as colunas. */
+  .grid[data-step="2"] .side {
+    margin-block: calc(-1 * var(--space-1));
+    margin-right: calc(-1 * var(--space-1));
+    padding-block: var(--space-1);
+    padding-right: var(--space-1);
+    overflow-y: auto;
+  }
+
+  .grid[data-step="2"] .picker {
+    grid-row: 2;
+    justify-self: stretch;
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
+  }
+
+  .grid .side {
+    grid-column: 2;
+    grid-row: 1 / -1;
     padding-left: var(--space-6);
     border-left: 1px solid var(--border);
   }

@@ -1,0 +1,61 @@
+/* Fonte: Design v1/new-trello.css, .nt-item e .nt-check. */
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/* O rótulo inteiro é o alvo de toque, e não só o quadradinho. */
+.check {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.check:hover {
+  background: var(--bg);
+}
+
+.check input {
+  appearance: none;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.check input:checked {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.check input:checked::after {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 12px;
+  margin: 3px auto 0;
+  border: solid var(--on-primary);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.check input:checked + span {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.check span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

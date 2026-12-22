@@ -55,7 +55,7 @@ function findOpened(columns, { cardId, newColumnId, createdId }) {
     const createdNow = cardId === createdId;
     if (!card && !createdNow) return { kind: "missing", missing: "card" };
     // A mesma key de quando era novo: trocar a key fecharia e abriria a janela.
-    return { kind: "card", key: createdNow ? "novo" : cardId, card, column };
+    return { kind: "card", id: cardId, key: createdNow ? "novo" : cardId, card, column };
   }
 
   if (newColumnId) {

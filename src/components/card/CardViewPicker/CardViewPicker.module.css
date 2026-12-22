@@ -1,0 +1,109 @@
+/* Fonte: Design v1/new-trello.css, .nt-viewpick e .nt-expand. Botão e lista parecem uma
+   moldura só: a lista encosta no botão e os cantos entre os dois ficam retos. */
+.picker {
+  display: none;
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 240px;
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: var(--weight-strong);
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.trigger:hover {
+  border-color: var(--text);
+}
+
+.trigger:disabled {
+  border-color: transparent;
+  background: var(--neutral-soft);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.trigger > svg {
+  margin-left: auto;
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+.trigger[data-state="open"] {
+  border-color: var(--primary);
+  border-top-color: var(--border);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
+}
+
+.trigger[data-state="open"] > svg {
+  transform: rotate(180deg);
+}
+
+.prefix {
+  font-weight: var(--weight-regular);
+}
+
+.list {
+  /* Mesma camada do Menu: acima do card aberto (30), abaixo do aviso (40). */
+  z-index: 35;
+  width: var(--radix-dropdown-menu-trigger-width);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  border: 1px solid var(--primary);
+  border-bottom: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--surface);
+  animation: grow var(--duration-base) var(--ease-out);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--target);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  line-height: 1.25;
+  cursor: pointer;
+  outline: none;
+}
+
+.item[data-highlighted] {
+  background: var(--surface-subtle);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.count {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes grow {
+  from {
+    opacity: 0;
+    clip-path: inset(100% 0 0);
+  }
+}
+
+@media (min-width: 1024px) {
+  .picker {
+    display: block;
+  }
+}
