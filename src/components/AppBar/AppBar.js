@@ -6,7 +6,7 @@ import styles from "./AppBar.module.css";
 export default function AppBar() {
   return (
     <header className={styles.bar}>
-      <p className={styles.brand}>New-Kanban</p>
+      <p className={styles.brand}>K-TEAM</p>
       <form action={signOut}>
         <Button type="submit" variant="ghost" className={styles.action}>
           Sair
