@@ -43,7 +43,7 @@ const BOARD = {
 };
 
 const itemsIn = (name) =>
-  within(screen.getByRole("tabpanel", { name: new RegExp(name), hidden: true }))
+  within(screen.getByRole("region", { name: new RegExp(`: ${name}$`) }))
     .queryAllByRole("listitem", { hidden: true })
     .map((item) => item.querySelector("h3")?.textContent ?? item.textContent);
 
@@ -94,6 +94,14 @@ it("move com Espaço e setas, dizendo o lugar em português", async () => {
     position: 1,
   });
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+it("leva para outra coluna com as setas dos lados", async () => {
+  await lift("Pix");
+  await user.keyboard("{ArrowRight} ");
+
+  expect(itemsIn("Banco Dev")).toEqual(["Pix"]);
+  expect(moveCard).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ columnId: "c2" }));
 });
 
 it("Esc cancela e nada é gravado", async () => {

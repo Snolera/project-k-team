@@ -67,28 +67,25 @@ it("mostra o topo, as colunas com contagem e os cards", () => {
   );
   expect(screen.getByRole("heading", { level: 1, name: "Loja de cursos" })).toBeInTheDocument();
   expect(screen.getByText("Venda")).toBeInTheDocument();
-  expect(screen.getByRole("tab", { name: "Em Produção 2 cards" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
-  expect(screen.getByRole("tab", { name: "Banco Dev Nenhum card" })).toBeInTheDocument();
+  expect(screen.queryByRole("tab")).not.toBeInTheDocument();
 
-  const panel = within(screen.getByRole("tabpanel", { name: /Em Produção/ }));
-  expect(panel.getAllByRole("listitem")).toHaveLength(2);
-  expect(panel.getByRole("heading", { name: "Pix" })).toBeInTheDocument();
+  const gallery = screen.getByRole("region", { name: "Colunas do quadro, deslize para o lado" });
+  expect(gallery).toHaveAttribute("tabindex", "0");
+  const first = within(within(gallery).getByRole("region", { name: "Coluna 1 de 3: Em Produção" }));
+  expect(first.getAllByRole("listitem")).toHaveLength(2);
+  expect(first.getByRole("heading", { name: "Pix" })).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Coluna 2 de 3: Banco Dev" })).toHaveTextContent(
+    "Nenhum card nesta coluna.",
+  );
 });
 
-it("troca de coluna pelas setas, no teclado", async () => {
+it("o card novo vai para a coluna em que o botão foi tocado", async () => {
   const user = userEvent.setup();
   render(<Board board={BOARD} />);
 
-  await user.click(screen.getByRole("tab", { name: /Em Produção/ }));
-  await user.keyboard("{ArrowRight}");
-
-  expect(screen.getByRole("tab", { name: /Banco Dev/ })).toHaveFocus();
-  expect(screen.getByRole("tabpanel", { name: /Banco Dev/ })).toHaveTextContent(
-    "Nenhum card nesta coluna.",
-  );
+  await user.click(screen.getByRole("button", { name: "Adicionar card em Documentações" }));
+  expect(window.location.search).toBe("?novo=c3");
+  window.history.replaceState(null, "", "/quadros/b1");
 });
 
 it("sem colunas, explica e oferece adicionar a primeira", () => {
@@ -98,7 +95,7 @@ it("sem colunas, explica e oferece adicionar a primeira", () => {
   expect(screen.getAllByRole("button", { name: "Adicionar coluna" })).toHaveLength(1);
 });
 
-it("adiciona coluna e passa a mostrar a nova quando ela chega", async () => {
+it("adiciona coluna e rola até a nova quando ela chega", async () => {
   const user = userEvent.setup();
   const scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
   actions.createColumn.mockResolvedValue({ ok: true, columnId: "c4" });
@@ -118,8 +115,9 @@ it("adiciona coluna e passa a mostrar a nova quando ela chega", async () => {
   const created = { id: "c4", name: "Em revisão", totalCards: 0, cards: [] };
   rerender(<Board board={{ ...BOARD, columns: [...BOARD.columns, created] }} />);
 
-  expect(screen.getByRole("tab", { name: /Em revisão/ })).toHaveAttribute("aria-selected", "true");
-  expect(scroll).toHaveBeenCalled();
+  expect(scroll.mock.contexts).toEqual([
+    screen.getByRole("region", { name: "Coluna 4 de 4: Em revisão" }),
+  ]);
   scroll.mockRestore();
 });
 

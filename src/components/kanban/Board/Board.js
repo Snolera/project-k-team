@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { useReducedMotion } from "motion/react";
-import { flushSync } from "react-dom";
 import Link from "next/link";
-import { Tabs } from "radix-ui";
 import ContextTag from "@/components/quadros/ContextTag/ContextTag";
 import CardModal from "@/components/card/CardModal/CardModal";
 import CardNotFound from "@/components/card/CardNotFound/CardNotFound";
@@ -17,21 +15,29 @@ import { useCardActions } from "@/hooks/useCardActions";
 import { useCardParts } from "@/hooks/useCardParts";
 import { useCardDrag } from "@/hooks/useCardDrag";
 import { useOpenCard } from "@/hooks/useOpenCard";
+import { isGallery } from "@/lib/boardGallery";
 import AddColumnButton from "../AddColumnButton/AddColumnButton";
 import Column from "../Column/Column";
-import ColumnTabs from "../ColumnTabs/ColumnTabs";
 import TaskCard from "../TaskCard/TaskCard";
 import styles from "./Board.module.css";
 
 // O card desliza até o lugar ao ser solto (HANDOFF 7).
 const DROP_ANIMATION = { duration: 250, easing: "cubic-bezier(0.2, 0, 0, 1)" };
 
-// Foca o primeiro que aceitar. Elemento escondido recusa: no celular, é o caso do card que
-// foi para uma coluna que não está na tela.
+// Foca o primeiro que aceitar.
+// Por quê não a rolagem do próprio focus(): ela mostraria só o botão, e o encaixe da galeria
+// poderia voltar para a coluna anterior. Mostrando o card inteiro, ela para na coluna certa.
 function focusFirst(...elements) {
+  const gallery = isGallery();
   elements.some((element) => {
-    element?.focus();
-    return element && document.activeElement === element;
+    element?.focus({ preventScroll: gallery });
+    if (!element || document.activeElement !== element) return false;
+    if (gallery) {
+      element
+        .closest("[data-card-id], [data-column-id]")
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    return true;
   });
 }
 
@@ -44,8 +50,7 @@ export default function Board({ board }) {
 }
 
 // Tela do quadro. As colunas e os cards vêm sempre do servidor, com as mudanças ainda a
-// caminho por cima (useCardActions). Aqui ficam só a aba escolhida no celular e, na URL,
-// o card aberto.
+// caminho por cima (useCardActions). O card aberto fica na URL.
 function BoardScreen({ board }) {
   const lostFocus = useRef(null);
   const { columns, failure, move, setCompleted, archive } = useCardActions({
@@ -59,8 +64,6 @@ function BoardScreen({ board }) {
   const reducedMotion = useReducedMotion();
   const { opened, openCard, openNewCard, cardCreated, close } = useOpenCard(columns);
   const parts = useCardParts({ boardId: board.id, cardId: opened?.id ?? null });
-  // Recarregar com um card aberto mostra, no celular, a coluna dele.
-  const [selected, setSelected] = useState(opened?.column?.id ?? columns[0]?.id);
   const [createdId, setCreatedId] = useState(null);
   const titleRef = useRef(null);
   const boardRef = useRef(null);
@@ -68,20 +71,28 @@ function BoardScreen({ board }) {
   const createdCardId = useRef(null);
   const archiveOnClose = useRef(null);
 
-  // A coluna escolhida pode ter sido excluída: nesse caso, vale a primeira.
-  const active = columns.some((column) => column.id === selected) ? selected : columns[0]?.id;
+  const inBoard = (selector) => boardRef.current?.querySelector(selector);
+  const columnTitle = (id) => inBoard(`[data-column-id="${id}"] h2`);
+
+  // Recarregar com um card aberto mostra, na galeria, a coluna dele.
+  const showOpenedColumn = useEffectEvent(() => {
+    if (!opened?.column || !isGallery()) return;
+    inBoard(`[data-column-id="${opened.column.id}"]`)?.scrollIntoView({
+      behavior: "instant",
+      block: "nearest",
+      inline: "nearest",
+    });
+  });
+  useEffect(() => showOpenedColumn(), []);
 
   // Coluna nova entra no fim, muitas vezes fora da parte visível. Rolamos até ela
-  // (e até a aba dela, no celular) quando ela chega do servidor.
+  // quando ela chega do servidor.
   const createdArrived = columns.some((column) => column.id === createdId);
   useEffect(() => {
     if (!createdArrived) return;
-    const root = boardRef.current;
-    const targets = [
-      root.querySelector(`[data-column-id="${createdId}"]`),
-      root.querySelector('[role="tab"][aria-selected="true"]'),
-    ];
-    targets.forEach((target) => target?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+    boardRef.current
+      .querySelector(`[data-column-id="${createdId}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [createdArrived, createdId]);
 
   // Por quê: a coluna excluída leva embora o botão que tinha o foco, e quem usa
@@ -93,11 +104,9 @@ function BoardScreen({ board }) {
     titleRef.current?.focus();
   }, [columns]);
 
-  const inBoard = (selector) => boardRef.current?.querySelector(selector);
-  const columnTitle = (id) => inBoard(`[data-column-id="${id}"] h2`);
-
   // Por quê: ao trocar de coluna, o card é recriado na página e o botão que tinha o foco
   // some. Devolvemos ao card no lugar novo, mas só se ninguém pegou o foco nesse meio-tempo.
+  // Na galeria, isso também a faz deslizar até a coluna para onde o card foi.
   useEffect(() => {
     if (!lostFocus.current) return;
     const { cardId, columnId } = lostFocus.current;
@@ -126,20 +135,12 @@ function BoardScreen({ board }) {
       return;
     }
 
-    // O card pode ter mudado de coluna enquanto estava aberto: no celular, mostramos a
-    // coluna nova antes de focar, porque elemento escondido não recebe foco.
-    if (columnId) flushSync(() => setSelected(columnId));
     const id = cardId ?? createdCardId.current;
     focusFirst(
       inBoard(`[data-card-id="${id}"] button`),
       inBoard(`[data-column-id="${columnId}"] [data-add-card]`),
       titleRef.current,
     );
-  }
-
-  function handleCreated(columnId) {
-    setSelected(columnId);
-    setCreatedId(columnId);
   }
 
   return (
@@ -161,7 +162,7 @@ function BoardScreen({ board }) {
             <ContextTag context={board.context} />
           </div>
           {columns.length > 0 && (
-            <AddColumnButton compact boardId={board.id} onCreated={handleCreated} />
+            <AddColumnButton compact boardId={board.id} onCreated={setCreatedId} />
           )}
         </header>
 
@@ -170,20 +171,21 @@ function BoardScreen({ board }) {
             <EmptyState
               title="Nenhuma coluna ainda"
               text="As colunas mostram em que etapa cada card está. Adicione a primeira."
-              action={<AddColumnButton boardId={board.id} onCreated={handleCreated} />}
+              action={<AddColumnButton boardId={board.id} onCreated={setCreatedId} />}
             />
           </div>
         ) : (
-          <Tabs.Root
-            ref={boardRef}
-            value={active}
-            onValueChange={setSelected}
-            className={styles.content}
-          >
-            <ColumnTabs columns={columns} />
+          <div ref={boardRef} className={styles.content}>
             {/* id fixo: sem ele, o servidor e o navegador gerariam números diferentes. */}
             <DndContext id={`quadro-${board.id}`} {...contextProps}>
-              <div className={styles.columns}>
+              {/* tabIndex 0: quem usa teclado rola as colunas com as setas. */}
+              <div
+                className={styles.columns}
+                role="region"
+                aria-label="Colunas do quadro, deslize para o lado"
+                tabIndex={0}
+                data-dragging={drag ? true : undefined}
+              >
                 {columns.map((column, index) => (
                   <Column
                     key={column.id}
@@ -217,7 +219,7 @@ function BoardScreen({ board }) {
             <p aria-live="assertive" className="visually-hidden">
               {message}
             </p>
-          </Tabs.Root>
+          </div>
         )}
       </main>
 

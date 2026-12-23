@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { DropdownMenu } from "radix-ui";
 import IconButton from "@/components/ui/IconButton/IconButton";
 import { MoreIcon } from "@/components/ui/icons";
@@ -17,9 +18,24 @@ export default function Menu({
   triggerRef,
   onCloseAutoFocus,
 }) {
+  const [open, setOpen] = useState(false);
+  const touching = useRef(false);
+
   return (
-    <DropdownMenu.Root>
-      <DropdownMenu.Trigger asChild>
+    <DropdownMenu.Root open={open} onOpenChange={setOpen}>
+      <DropdownMenu.Trigger
+        asChild
+        // Por quê: o Radix abre assim que o dedo encosta, e isso trava a rolagem de quem só
+        // queria deslizar a tela. No toque, abrimos no clique, que não acontece num deslize.
+        onPointerDown={(event) => {
+          touching.current = event.pointerType === "touch";
+          if (touching.current) event.preventDefault();
+        }}
+        onClick={() => {
+          if (touching.current) setOpen(true);
+          touching.current = false;
+        }}
+      >
         <IconButton ref={triggerRef} label={label} icon={icon} />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>

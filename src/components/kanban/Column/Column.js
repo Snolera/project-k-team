@@ -1,6 +1,5 @@
 import { Fragment } from "react";
 import { useDroppable } from "@dnd-kit/core";
-import { Tabs } from "radix-ui";
 import AddCardButton from "../AddCardButton/AddCardButton";
 import ColumnMenu from "../ColumnMenu/ColumnMenu";
 import CountBadge from "../CountBadge/CountBadge";
@@ -9,8 +8,7 @@ import DropPlace from "../DropPlace/DropPlace";
 import MoveMenu from "../MoveMenu/MoveMenu";
 import styles from "./Column.module.css";
 
-// forceMount: todas as colunas ficam no HTML. No celular o CSS mostra só a da aba
-// escolhida; a partir de 768px mostra todas lado a lado.
+// Abaixo de 1024px é um card da galeria, na altura toda; no computador, acompanha o conteúdo.
 export default function Column({
   boardId,
   column,
@@ -34,7 +32,11 @@ export default function Column({
   );
 
   return (
-    <Tabs.Content value={column.id} forceMount className={styles.column} data-column-id={column.id}>
+    <section
+      aria-label={`Coluna ${index + 1} de ${columns.length}: ${column.name}`}
+      className={styles.column}
+      data-column-id={column.id}
+    >
       <div className={styles.head}>
         {/* tabIndex -1: recebe o foco quando o card que o tinha sai da coluna. */}
         <h2 tabIndex={-1} className={styles.name}>
@@ -79,6 +81,6 @@ export default function Column({
         </div>
       </div>
       <AddCardButton columnName={column.name} onClick={onAddCard} />
-    </Tabs.Content>
+    </section>
   );
 }

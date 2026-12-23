@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
+import { isGallery } from "@/lib/boardGallery";
 import { isSamePlace, positionAt, stepTarget } from "@/lib/dropTarget";
 import { findCard } from "@/lib/pendingCards";
 
@@ -27,21 +28,26 @@ const ACCESSIBILITY = {
 };
 
 // Coluna mais próxima na horizontal. Assim o card pode ser solto em qualquer altura, até
-// abaixo de uma coluna curta. No celular, as colunas escondidas têm largura zero.
+// abaixo de uma coluna curta.
 function nearestColumn({ collisionRect, droppableContainers }) {
   const center = collisionRect.left + collisionRect.width / 2;
   const [nearest] = droppableContainers
     .map(({ id, node }) => ({ id, rect: node.current?.getBoundingClientRect() }))
-    .filter(({ rect }) => rect?.width > 0)
+    .filter(({ rect }) => rect)
     .map(({ id, rect }) => ({ id, distance: Math.abs(rect.left + rect.width / 2 - center) }))
     .toSorted((a, b) => a.distance - b.distance);
   return nearest ? [{ id: nearest.id }] : [];
 }
 
-// No celular só a coluna da aba escolhida aparece, e o arrasto fica dentro dela (HANDOFF 6).
-function isVisible({ id }) {
-  const element = document.querySelector(`[data-column-id="${id}"]`);
-  return element && getComputedStyle(element).display !== "none";
+// Na galeria, o dedo só desliza as colunas e rola os cards: mover é pelo "Mover para".
+const [touchStart] = TouchSensor.activators;
+class WideScreenTouchSensor extends TouchSensor {
+  static activators = [
+    {
+      eventName: touchStart.eventName,
+      handler: (...args) => !isGallery() && touchStart.handler(...args),
+    },
+  ];
 }
 
 export function useCardDrag({ columns, onMove }) {
@@ -56,7 +62,7 @@ export function useCardDrag({ columns, onMove }) {
     // MouseSensor em vez de PointerSensor: este também atende o toque e passaria na frente
     // dos 200ms do TouchSensor.
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
+    useSensor(WideScreenTouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
     useSensor(KeyboardSensor, { keyboardCodes: KEYBOARD_CODES, coordinateGetter: moveWithArrows }),
   );
 
@@ -74,8 +80,7 @@ export function useCardDrag({ columns, onMove }) {
   function moveWithArrows(event) {
     if (!ARROWS.includes(event.code)) return undefined;
     event.preventDefault();
-    const reachable = columns.filter(isVisible);
-    setTarget(({ card, target }) => stepTarget(reachable, card.id, target, event.code));
+    setTarget(({ card, target }) => stepTarget(columns, card.id, target, event.code));
     return undefined;
   }
 

@@ -3,8 +3,8 @@
  * Fonte: Design v1/HANDOFF.md, seção 2. Não crie valores soltos nos módulos: use var(--...).
  *
  * Breakpoints (variável CSS não funciona dentro de @media, escreva o número direto):
- *   768px  -> tablet: alvo de toque 44px, colunas lado a lado
- *   1024px -> desktop
+ *   768px  -> tablet: alvo de toque 44px, galeria com duas colunas do quadro
+ *   1024px -> desktop: colunas do quadro lado a lado
  */
 :root {
   /* cor (Turno, tema claro) */

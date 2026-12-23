@@ -62,7 +62,9 @@ function deferred(action) {
   return (result) => respond(result);
 }
 
-const column = (name) => within(screen.getByRole("tabpanel", { name: new RegExp(name), hidden: true }));
+// hidden: com um card aberto, o quadro fica escondido para o leitor de tela.
+const column = (name) =>
+  within(screen.getByRole("region", { name: new RegExp(`: ${name}$`), hidden: true }));
 const titlesIn = (name) =>
   column(name)
     .queryAllByRole("heading", { level: 3, hidden: true })
@@ -114,6 +116,23 @@ describe("Mover para", () => {
     // Depois de confirmada, a mudança não segura mais a tela.
     rerender(<Board board={board()} />);
     expect(titlesIn("Em Produção")).toEqual(["Pix", "Boleto"]);
+  });
+
+  it("na galeria, desliza até o card na coluna nova", async () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+    render(<Board board={board()} />);
+
+    await choose(moveButton("Pix"), "Banco Dev");
+    await waitFor(() => expect(moveButton("Pix")).toHaveFocus());
+
+    expect(scroll.mock.contexts.at(-1)).toBe(moveButton("Pix").closest("article"));
+    scroll.mockRestore();
+    vi.stubGlobal("matchMedia", undefined);
   });
 
   it("desce uma posição", async () => {

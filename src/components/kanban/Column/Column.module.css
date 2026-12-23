@@ -1,19 +1,12 @@
 /* Fonte: Design v1/new-trello.css, .nt-column, .nt-cards e .nt-empty--column. */
 .column {
-  display: none;
+  display: flex;
   flex-direction: column;
+  flex: none;
   min-height: 0;
   padding-bottom: var(--space-2);
+  border-radius: var(--radius-lg);
   background: var(--surface-subtle);
-}
-
-.column[data-state="active"] {
-  display: flex;
-  flex: 1;
-}
-
-.column:focus-visible {
-  outline-offset: -2px;
 }
 
 .head {
@@ -67,15 +60,30 @@
   line-height: 1.4286;
 }
 
-/* O Radix põe o atributo hidden nas abas não escolhidas; aqui o display o vence. */
-@media (min-width: 768px) {
-  .column,
-  .column[data-state="active"] {
-    display: flex;
-    flex: none;
+/* Card da galeria. A largura deixa aparecer um pedaço da próxima coluna. */
+@media (max-width: 1023.98px) {
+  .column {
+    width: calc(100% - 24px);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+}
+
+/* Duas colunas e um pedaço da terceira. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .column {
+    width: calc((100% - 48px) / 2);
+    scroll-snap-align: start;
+    scroll-snap-stop: normal;
+  }
+}
+
+@media (min-width: 1024px) {
+  .column {
     width: var(--column-width);
     max-height: 100%;
-    border-radius: var(--radius-lg);
   }
 
   .scroll {
