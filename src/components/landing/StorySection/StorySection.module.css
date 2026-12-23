@@ -1,7 +1,0 @@
-.steps {
-  display: grid;
-  gap: clamp(3rem, 2.4rem + 3vw, 6rem);
-  margin: clamp(2.5rem, 2rem + 2.4vw, 4rem) 0 0;
-  padding: 0;
-  list-style: none;
-}

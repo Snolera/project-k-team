@@ -1,0 +1,82 @@
+/* Celular: fila que vai até as bordas da tela e encaixa um passo por vez. */
+.track {
+  display: flex;
+  align-items: flex-start;
+  /* Largo o bastante para a sombra de um print não cair sobre o vizinho. */
+  gap: var(--space-7);
+  /* O espaço de baixo é para a sombra do print, que a rolagem cortaria. */
+  margin: clamp(2.5rem, 2rem + 2.4vw, 4rem) calc(-1 * var(--lp-side)) 0;
+  padding: 0 var(--lp-side) 40px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--lp-side);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.track > li {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.controls,
+.dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* O botão tem o tamanho do dedo; a bolinha é só o desenho no meio dele. */
+.dot {
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+}
+
+.dot::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  transition:
+    background-color var(--duration-slow) var(--ease-out),
+    border-color var(--duration-slow) var(--ease-out);
+}
+
+.dot[aria-current]::before {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+/* Sem troca automática, não há o que pausar. */
+@media (prefers-reduced-motion: reduce) {
+  .controls .toggle {
+    display: none;
+  }
+}
+
+/* O mesmo limite está em useAutoCarousel. */
+@media (min-width: 768px) {
+  .track {
+    display: grid;
+    align-items: stretch;
+    gap: clamp(3rem, 2.4rem + 3vw, 6rem);
+    margin-inline: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .controls {
+    display: none;
+  }
+}

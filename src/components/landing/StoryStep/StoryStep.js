@@ -1,9 +1,10 @@
 import Screenshot from "../Screenshot/Screenshot";
 import styles from "./StoryStep.module.css";
 
-export default function StoryStep({ title, text, image }) {
+// `copy`: repetição só visual, para o carrossel do celular dar a volta.
+export default function StoryStep({ title, text, image, copy = false }) {
   return (
-    <li className={styles.step}>
+    <li className={`${styles.step} ${copy ? styles.copy : ""}`} aria-hidden={copy || undefined}>
       <div className={styles.text}>
         <h3 className={styles.title}>{title}</h3>
         <p className={styles.description}>{text}</p>

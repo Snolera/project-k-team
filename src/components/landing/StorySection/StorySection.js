@@ -1,6 +1,6 @@
+import StepsCarousel from "../StepsCarousel/StepsCarousel";
 import StoryStep from "../StoryStep/StoryStep";
 import shared from "../shared.module.css";
-import styles from "./StorySection.module.css";
 
 const STEPS = [
   {
@@ -41,11 +41,12 @@ export default function StorySection() {
           Veja um exemplo: a página de checkout de uma loja de cursos.
         </p>
       </div>
-      <ol className={styles.steps}>
+      <StepsCarousel titles={STEPS.map(({ title }) => title)}>
         {STEPS.map((step) => (
           <StoryStep key={step.title} {...step} />
         ))}
-      </ol>
+        <StoryStep {...STEPS[0]} copy />
+      </StepsCarousel>
     </section>
   );
 }

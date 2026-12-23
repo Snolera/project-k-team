@@ -20,6 +20,13 @@
   color: var(--text-muted);
 }
 
+/* De 768px para cima não há carrossel. */
+@media (min-width: 768px) {
+  .copy {
+    display: none;
+  }
+}
+
 @media (min-width: 1024px) {
   .step {
     grid-template-columns: 304px minmax(0, 1fr);

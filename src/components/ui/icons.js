@@ -157,3 +157,19 @@ export function ImageIcon() {
     </svg>
   );
 }
+
+export function PauseIcon() {
+  return (
+    <svg {...line}>
+      <path d="M9 5v14M15 5v14" />
+    </svg>
+  );
+}
+
+export function PlayIcon() {
+  return (
+    <svg {...line}>
+      <path d="M8 5l11 7-11 7z" />
+    </svg>
+  );
+}
