@@ -5,10 +5,11 @@ import Button from "@/components/ui/Button/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import Dialog from "@/components/ui/Dialog/Dialog";
 import Skeleton from "@/components/ui/Skeleton/Skeleton";
-import { PlusIcon } from "@/components/ui/icons";
+import { CopyIcon, PlusIcon } from "@/components/ui/icons";
 import { createRetryId } from "@/lib/ids";
 import Checklist from "../Checklist/Checklist";
 import ChecklistForm from "../ChecklistForm/ChecklistForm";
+import CopyChecklists from "../CopyChecklists/CopyChecklists";
 import PartFailure from "../PartFailure/PartFailure";
 import styles from "./Checklists.module.css";
 
@@ -20,7 +21,7 @@ function deleteWarning({ items }) {
 
 // Parte "Checklists" do card. parts: o que useCardParts devolve.
 export default function Checklists({ parts }) {
-  // { kind: "create" | "rename" | "delete", checklist? }
+  // { kind: "create" | "copy" | "rename" | "delete", checklist? }
   const [dialog, setDialog] = useState(null);
   const [deleting, setDeleting] = useState({ pending: false, error: null });
   const [retryId] = useState(createRetryId);
@@ -52,6 +53,17 @@ export default function Checklists({ parts }) {
       focusTarget.current = `[data-checklist-id="${id}"] [data-add-item]`;
       setDialog(null);
     }
+    return result;
+  }
+
+  function openCopy() {
+    openDialog("copy");
+    focusTarget.current = "[data-copy-checklists]";
+  }
+
+  async function copy(copies) {
+    const result = await parts.copyFrom(copies);
+    if (result.ok) setDialog(null);
     return result;
   }
 
@@ -105,15 +117,24 @@ export default function Checklists({ parts }) {
         />
       ))}
 
-      <Button
-        ref={addRef}
-        variant="secondary"
-        icon={<PlusIcon />}
-        className={styles.add}
-        onClick={() => openDialog("create")}
-      >
-        Adicionar checklist
-      </Button>
+      <div className={styles.add}>
+        <Button
+          ref={addRef}
+          variant="secondary"
+          icon={<PlusIcon />}
+          onClick={() => openDialog("create")}
+        >
+          Adicionar checklist
+        </Button>
+        <Button
+          variant="secondary"
+          icon={<CopyIcon />}
+          data-copy-checklists
+          onClick={openCopy}
+        >
+          Copiar de outro card
+        </Button>
+      </div>
 
       <Dialog
         open={dialog?.kind === "create" || dialog?.kind === "rename"}
@@ -126,6 +147,15 @@ export default function Checklists({ parts }) {
           submitLabel={dialog?.kind === "rename" ? "Salvar título" : "Criar checklist"}
           onSubmit={dialog?.kind === "rename" ? rename : create}
         />
+      </Dialog>
+
+      <Dialog
+        open={dialog?.kind === "copy"}
+        onOpenChange={() => setDialog(null)}
+        title="Copiar de outro card"
+        onCloseAutoFocus={restoreFocus}
+      >
+        <CopyChecklists readSources={parts.readSources} onCopy={copy} />
       </Dialog>
 
       {dialog?.kind === "delete" && (

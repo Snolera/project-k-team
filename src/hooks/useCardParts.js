@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  copyChecklists,
   createChecklist,
   createItem,
   createItems,
@@ -18,8 +19,8 @@ import { callAction } from "@/lib/actions";
 import { patchById, putInOrder } from "@/lib/checklists";
 import { createRetryId } from "@/lib/ids";
 
-async function readParts(boardId, cardId, signal) {
-  const response = await fetch(`/quadros/${boardId}/cards/${cardId}`, { signal });
+async function readRoute(url, signal) {
+  const response = await fetch(url, { signal });
   // Sem sessão, o servidor manda para o login e o fetch segue sozinho: chega a página
   // de login com status 200. Sem esta checagem, pareceria uma resposta boa.
   if (response.redirected) return { status: "error", failure: "session" };
@@ -60,7 +61,7 @@ export function useCardParts({ boardId, cardId }) {
   useEffect(() => {
     if (!cardId) return undefined;
     const controller = new AbortController();
-    readParts(boardId, cardId, controller.signal)
+    readRoute(`/quadros/${boardId}/cards/${cardId}`, controller.signal)
       .catch(() => ({ status: "error", failure: "generic" }))
       .then((result) => {
         if (controller.signal.aborted) return;
@@ -112,6 +113,31 @@ export function useCardParts({ boardId, cardId }) {
     if (result.ok) {
       const { position } = result;
       change((list) => putInOrder(list, { id: checklistId, title, position, items: [] }));
+    }
+    return result;
+  }
+
+  // Cards de onde dá para copiar checklists. Lidos a cada vez que a janela abre.
+  function readSources(signal) {
+    return readRoute(`/quadros/${boardId}/cards/${cardId}/origens`, signal).catch(() => ({
+      status: "error",
+      failure: "generic",
+    }));
+  }
+
+  // copies: [{ sourceId, checklistId }]. Entram todos ou nenhum.
+  async function copyFrom(copies) {
+    const result = await callAction(copyChecklists, { boardId, cardId, copies });
+    if (result.ok) {
+      const { checklists } = result;
+      change((list) => checklists.reduce(putInOrder, list));
+      showToast({
+        kind: "success",
+        message:
+          checklists.length === 1
+            ? "1 checklist copiado."
+            : `${checklists.length} checklists copiados.`,
+      });
     }
     return result;
   }
@@ -258,6 +284,8 @@ export function useCardParts({ boardId, cardId }) {
     restoredId: current?.restoredId ?? null,
     retry: current?.failure === "generic" ? () => setAttempt((count) => count + 1) : null,
     addChecklist,
+    readSources,
+    copyFrom,
     rename,
     removeChecklist,
     addItem,

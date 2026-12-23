@@ -6,6 +6,7 @@ import { mockCardParts } from "@/test-utils/fakeCardParts";
 const actions = vi.hoisted(() =>
   Object.fromEntries(
     [
+      "copyChecklists",
       "createChecklist",
       "renameChecklist",
       "deleteChecklist",
@@ -394,6 +395,131 @@ describe("checklists", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Adicionar checklist" })).toHaveFocus(),
     );
+  });
+});
+
+describe("copiar de outro card", () => {
+  const SOURCES = [
+    {
+      id: "k2",
+      title: "Site da Padária",
+      boardName: "Vendas",
+      archived: true,
+      checklists: [
+        { id: "s1", title: "Briefing", itemCount: 1 },
+        { id: "s2", title: "Design", itemCount: 5 },
+      ],
+    },
+    {
+      id: "k3",
+      title: "Blog",
+      boardName: "Estudos",
+      archived: false,
+      checklists: [{ id: "s3", title: "Textos", itemCount: 2 }],
+    },
+  ];
+  const COPIED = {
+    ok: true,
+    checklists: [
+      {
+        id: "n1",
+        title: "Briefing",
+        position: 1,
+        items: [{ id: "x1", content: "Logo", position: 0, done: false }],
+      },
+    ],
+  };
+
+  // O card e a lista de origens vêm de rotas diferentes.
+  function mockSources(cards, { ok = true } = {}) {
+    const json = async () => structuredClone({ cards, hasMore: false });
+    const readCard = mockCardParts([LIST]);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url, options) =>
+        url.endsWith("/origens")
+          ? { ok, status: ok ? 200 : 500, redirected: false, json }
+          : readCard(url, options),
+      ),
+    );
+  }
+
+  const openCopy = async () => {
+    await open();
+    await user.click(screen.getByRole("button", { name: "Copiar de outro card" }));
+    return screen.findByRole("dialog", { name: "Copiar de outro card" });
+  };
+
+  it("busca sem acento, já traz tudo marcado e copia só o que ficou", async () => {
+    mockSources(SOURCES);
+    actions.copyChecklists.mockResolvedValue(COPIED);
+    await openCopy();
+
+    await user.type(await screen.findByRole("searchbox", { name: "Buscar card" }), "padaria");
+    expect(screen.queryByRole("button", { name: /Blog/ })).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: /Vendas · Arquivado · 2 checklists, 6 itens/ }),
+    );
+
+    expect(screen.getByRole("group", { name: "Checklists de Site da Padária" })).toHaveFocus();
+    expect(screen.getByRole("checkbox", { name: "Briefing (1 item)" })).toBeChecked();
+    await user.click(screen.getByRole("checkbox", { name: "Design (5 itens)" }));
+    await user.click(screen.getByRole("button", { name: "Copiar 1 checklist" }));
+
+    expect(await screen.findByRole("heading", { name: "Briefing" })).toBeInTheDocument();
+    expect(actions.copyChecklists).toHaveBeenCalledExactlyOnceWith({
+      boardId: "b1",
+      cardId: "k1",
+      copies: [{ sourceId: "s1", checklistId: expect.stringMatching(UUID) }],
+    });
+    expect(itemNames()).toEqual(["Testar", "Revisar", "Logo"]);
+    expect(screen.getByText("1 checklist copiado.")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Copiar de outro card" })).toHaveFocus(),
+    );
+  });
+
+  it("se falhar, mantém a escolha; repetir usa os mesmos ids", async () => {
+    mockSources(SOURCES);
+    actions.copyChecklists.mockResolvedValueOnce(REFUSED).mockResolvedValue(COPIED);
+    await openCopy();
+    await user.click(await screen.findByRole("button", { name: /Site da Padária/ }));
+
+    await user.click(screen.getByRole("button", { name: "Copiar 2 checklists" }));
+    expect(await screen.findByText(REFUSED.error)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Copiar 2 checklists" }));
+
+    await screen.findByRole("heading", { name: "Briefing" });
+    const [first, second] = actions.copyChecklists.mock.calls.map(([input]) => input);
+    expect(second).toEqual(first);
+  });
+
+  it("sem nenhum escolhido, explica; dá para voltar e trocar de card", async () => {
+    mockSources(SOURCES);
+    await openCopy();
+    await user.click(await screen.findByRole("button", { name: /Blog/ }));
+    await user.click(screen.getByRole("checkbox", { name: "Textos (2 itens)" }));
+    await user.click(screen.getByRole("button", { name: "Copiar" }));
+    expect(screen.getByText("Escolha pelo menos um checklist")).toBeInTheDocument();
+    expect(actions.copyChecklists).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Escolher outro card" }));
+    const search = screen.getByRole("searchbox", { name: "Buscar card" });
+    expect(search).toHaveFocus();
+    await user.type(search, "nada disso");
+    expect(screen.getByText(/Nenhum card encontrado/)).toBeInTheDocument();
+  });
+
+  it("explica quando não há de onde copiar e quando a leitura falha", async () => {
+    mockSources([], { ok: false });
+    const dialog = await openCopy();
+    expect(
+      await within(dialog).findByText(/Não foi possível carregar os cards/),
+    ).toBeInTheDocument();
+
+    mockSources([]);
+    await user.click(within(dialog).getByRole("button", { name: "Tentar de novo" }));
+    expect(await within(dialog).findByText(/Nenhum outro card tem checklist/)).toBeInTheDocument();
   });
 });
 
