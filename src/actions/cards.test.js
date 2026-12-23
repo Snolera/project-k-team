@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeQuery } from "@/test-utils/fakeSupabase";
+import { fakeBucket, fakeQuery } from "@/test-utils/fakeSupabase";
 
 const BOARD = "5b1f6f2e-8c1a-4e7b-9a43-2f0d6c1e9b10";
 const COLUMN = "11111111-8c1a-4e7b-9a43-2f0d6c1e9b10";
@@ -14,7 +14,7 @@ const BOARD_UNAVAILABLE =
   "O quadro deste card está arquivado ou foi apagado. Restaure o quadro primeiro.";
 const NOW = "2026-12-22T15:30:00.000Z";
 
-const supabase = { from: vi.fn(), rpc: vi.fn() };
+const supabase = { from: vi.fn(), rpc: vi.fn(), storage: { from: vi.fn() } };
 const requireUser = vi.fn();
 
 vi.mock("@/lib/supabase/auth", () => ({ requireUser: (...args) => requireUser(...args) }));
@@ -32,6 +32,7 @@ const {
 } = await import("./cards");
 
 let query;
+let bucket;
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -40,6 +41,8 @@ beforeEach(() => {
   supabase.rpc.mockResolvedValue({ data: CARD, error: null });
   query = fakeQuery({ data: [{ id: CARD }], error: null });
   supabase.from.mockReturnValue(query);
+  bucket = fakeBucket([`user-1/${CARD}/print.png`, "user-1/outro/print.png"]);
+  supabase.storage.from.mockReturnValue(bucket);
 });
 
 it.each([
@@ -270,6 +273,37 @@ describe("concluir, arquivar e restaurar", () => {
     [PATH, "/quadros", "/arquivo"].forEach((path) =>
       expect(revalidatePath).toHaveBeenCalledWith(path),
     );
+  });
+
+  describe("deleteCard e os arquivos (RN08)", () => {
+    it("apaga os arquivos do card antes do registro", async () => {
+      query.delete.mockImplementation(() => {
+        expect([...bucket.files]).toEqual(["user-1/outro/print.png"]);
+        return query;
+      });
+
+      expect(await deleteCard(IDS)).toEqual({ ok: true });
+      expect(query.delete).toHaveBeenCalledTimes(1);
+    });
+
+    it("não toca nos arquivos de um card fora do arquivo", async () => {
+      query.result = { data: [], error: null };
+
+      expect(await deleteCard(IDS)).toEqual({ error: NOT_ARCHIVED });
+      expect(bucket.files.size).toBe(2);
+      expect(query.delete).not.toHaveBeenCalled();
+    });
+
+    it("mantém o registro quando os arquivos não saem, e repetir termina", async () => {
+      bucket.removeError = { code: "storage_down", message: "detalhe" };
+
+      expect(await deleteCard(IDS)).toEqual({ error: GENERIC, canRetry: true });
+      expect(query.delete).not.toHaveBeenCalled();
+      expect(console.error).toHaveBeenCalledWith("Falha ao apagar card", { code: "storage_down" });
+
+      bucket.removeError = null;
+      expect(await deleteCard(IDS)).toEqual({ ok: true });
+    });
   });
 
   describe("restoreCard e o quadro", () => {

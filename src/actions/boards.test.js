@@ -1,11 +1,13 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeQuery } from "@/test-utils/fakeSupabase";
+import { fakeBucket, fakeQuery } from "@/test-utils/fakeSupabase";
 
 const BOARD_ID = "5b1f6f2e-8c1a-4e7b-9a43-2f0d6c1e9b10";
 
 const query = fakeQuery({ data: [], error: null });
-const supabase = { from: vi.fn(() => query), rpc: vi.fn() };
+const cards = fakeQuery({ data: [], error: null });
+const supabase = { from: vi.fn(), rpc: vi.fn(), storage: { from: vi.fn() } };
+let bucket;
 const requireUser = vi.fn();
 
 vi.mock("@/lib/supabase/auth", () => ({ requireUser: (...args) => requireUser(...args) }));
@@ -32,6 +34,10 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   requireUser.mockResolvedValue({ supabase, userId: "user-1" });
   query.result = { data: [{ id: BOARD_ID }], error: null };
+  cards.result = { data: [{ id: "card-1" }, { id: "card-2" }], error: null };
+  supabase.from.mockImplementation((table) => (table === "cards" ? cards : query));
+  bucket = fakeBucket(["user-1/card-1/a.png", "user-1/card-2/b.png", "user-1/outro/c.png"]);
+  supabase.storage.from.mockReturnValue(bucket);
 });
 
 describe("createBoard", () => {
@@ -199,6 +205,53 @@ describe("arquivar, restaurar e apagar quadro", () => {
     expect(query.not).toHaveBeenCalledWith("archived_at", "is", null);
   });
 
+  describe("deleteBoard e os arquivos (RN08)", () => {
+    it("apaga os arquivos de todos os cards antes do quadro", async () => {
+      query.delete.mockImplementationOnce(() => {
+        expect([...bucket.files]).toEqual(["user-1/outro/c.png"]);
+        return query;
+      });
+
+      expect(await deleteBoard({ boardId: BOARD_ID })).toEqual({ ok: true });
+      expect(cards.eq).toHaveBeenCalledWith("board_id", BOARD_ID);
+      // Os cards arquivados também perdem os arquivos: a busca não filtra por isso.
+      expect(cards.is).not.toHaveBeenCalled();
+      expect(cards.not).not.toHaveBeenCalled();
+    });
+
+    it("lê os cards em páginas", async () => {
+      const page = Array.from({ length: 1000 }, (_, n) => ({ id: `x-${n}` }));
+      cards.result = { data: page, error: null };
+      cards.range.mockImplementationOnce(() => fakeQuery({ data: page, error: null }));
+      cards.range.mockImplementationOnce(() => fakeQuery({ data: [{ id: "card-2" }], error: null }));
+
+      expect(await deleteBoard({ boardId: BOARD_ID })).toEqual({ ok: true });
+      expect(cards.range.mock.calls).toEqual([
+        [0, 999],
+        [1000, 1999],
+      ]);
+      expect(bucket.files.has("user-1/card-2/b.png")).toBe(false);
+    });
+
+    it("não toca nos arquivos de um quadro fora do arquivo", async () => {
+      query.result = { data: [], error: null };
+
+      expect(await deleteBoard({ boardId: BOARD_ID })).toEqual({ error: NOT_ARCHIVED });
+      expect(bucket.files.size).toBe(3);
+      expect(query.delete).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["a leitura dos cards", () => (cards.result = { data: null, error: { code: "PGRST000" } })],
+      ["o Storage", () => (bucket.removeError = { code: "storage_down" })],
+    ])("mantém o quadro quando falha %s", async (_name, breakIt) => {
+      breakIt();
+
+      expect(await deleteBoard({ boardId: BOARD_ID })).toMatchObject({ canRetry: true });
+      expect(query.delete).not.toHaveBeenCalled();
+    });
+  });
+
   describe.each([
     ["archiveBoard", archiveBoard, NOT_FOUND, "Falha ao arquivar quadro"],
     ["restoreBoard", restoreBoard, NOT_FOUND, "Falha ao restaurar quadro"],
@@ -220,7 +273,8 @@ describe("arquivar, restaurar e apagar quadro", () => {
     it("muda só o quadro pedido e atualiza a lista, o arquivo e o quadro", async () => {
       await run({ boardId: BOARD_ID });
 
-      expect(query.eq.mock.calls).toEqual([["id", BOARD_ID]]);
+      expect(query.eq).toHaveBeenCalled();
+      query.eq.mock.calls.forEach((call) => expect(call).toEqual(["id", BOARD_ID]));
       ["/quadros", "/arquivo", `/quadros/${BOARD_ID}`].forEach((path) =>
         expect(revalidatePath).toHaveBeenCalledWith(path),
       );

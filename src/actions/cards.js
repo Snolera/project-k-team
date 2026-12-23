@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { removeCardFiles } from "@/lib/cardFiles";
 import { requireUser } from "@/lib/supabase/auth";
 import {
   cardIdsSchema,
@@ -237,9 +238,10 @@ export async function restoreCard(input) {
 
 // RN07: só apaga o que está no arquivo. O RLS já garante; o filtro repete a regra aqui.
 // O banco leva junto comentários, checklists e registros de imagem.
-// F6: antes de liberar imagens, apagar primeiro os arquivos do Storage (RN08).
+// RN08: os arquivos saem antes do registro. Na ordem contrária, uma falha deixaria imagens
+// no Storage sem nenhum card que levasse até elas.
 export async function deleteCard(input) {
-  const { supabase } = await requireUser();
+  const { supabase, userId } = await requireUser();
 
   const parsed = cardIdsSchema.safeParse(input);
   if (!parsed.success) return invalidRequest(parsed, CARD_ID_MESSAGES);
@@ -249,6 +251,18 @@ export async function deleteCard(input) {
 
   let result;
   try {
+    // Arquivo apagado não volta: confere antes se o card pode mesmo ser apagado.
+    const archived = await supabase
+      .from("cards")
+      .select("id")
+      .eq("id", cardId)
+      .eq("board_id", boardId)
+      .not("archived_at", "is", null);
+    if (archived.error) return failure(logMessage, archived.error);
+    if (archived.data.length === 0) return { error: MESSAGES.notArchived };
+
+    await removeCardFiles(supabase, { userId, cardIds: archived.data.map(({ id }) => id) });
+
     result = await supabase
       .from("cards")
       .delete()

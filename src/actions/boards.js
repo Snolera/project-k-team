@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { removeCardFiles } from "@/lib/cardFiles";
 import { readFields } from "@/lib/forms";
 import { requireUser } from "@/lib/supabase/auth";
 import {
@@ -102,8 +103,9 @@ export async function changeBoardContext(_previousState, formData) {
 
 // Arquivar, restaurar e apagar recebem só { boardId }, sem formulário.
 // change(boards): a consulta que grava. notFound: o que dizer se nenhuma linha mudou.
-async function changeArchive({ input, change, notFound, logMessage }) {
-  const { supabase } = await requireUser();
+// prepare: o que precisa dar certo antes de gravar; devolve false se o quadro não serve.
+async function changeArchive({ input, prepare, change, notFound, logMessage }) {
+  const { supabase, userId } = await requireUser();
 
   const parsed = boardIdSchema.safeParse(input);
   if (!parsed.success) return { error: MESSAGES.notFound };
@@ -111,6 +113,7 @@ async function changeArchive({ input, change, notFound, logMessage }) {
 
   let result;
   try {
+    if (prepare && !(await prepare({ supabase, userId, boardId }))) return { error: notFound };
     result = await change(supabase.from("boards")).eq("id", boardId).select("id");
   } catch (cause) {
     return { error: failure(logMessage, cause).error, canRetry: true };
@@ -146,12 +149,50 @@ export async function restoreBoard(input) {
   });
 }
 
+// O banco devolve no máximo 1000 linhas por consulta.
+const CARDS_PAGE = 1000;
+
+// Todos os cards do quadro, inclusive os arquivados.
+async function listCardIds(supabase, boardId) {
+  const ids = [];
+  let page;
+  do {
+    const { data, error } = await supabase
+      .from("cards")
+      .select("id")
+      .eq("board_id", boardId)
+      .order("id")
+      .range(ids.length, ids.length + CARDS_PAGE - 1);
+    if (error) throw error;
+    page = data;
+    ids.push(...page.map(({ id }) => id));
+  } while (page.length === CARDS_PAGE);
+  return ids;
+}
+
+// RN08: os arquivos saem antes do registro. Na ordem contrária, uma falha deixaria imagens
+// no Storage sem nenhum card que levasse até elas.
+async function removeBoardFiles({ supabase, userId, boardId }) {
+  // Arquivo apagado não volta: confere antes se o quadro pode mesmo ser apagado.
+  const { data, error } = await supabase
+    .from("boards")
+    .select("id")
+    .eq("id", boardId)
+    .not("archived_at", "is", null);
+  if (error) throw error;
+  if (data.length === 0) return false;
+
+  const cardIds = await listCardIds(supabase, boardId);
+  await removeCardFiles(supabase, { userId, cardIds });
+  return true;
+}
+
 // RN07: só apaga o que está no arquivo. O RLS já garante; o filtro repete a regra aqui.
 // O banco leva junto colunas, cards e o conteúdo deles (chaves com on delete cascade).
-// F6: antes de liberar imagens, apagar primeiro os arquivos do Storage (RN08).
 export async function deleteBoard(input) {
   return changeArchive({
     input,
+    prepare: removeBoardFiles,
     change: (boards) => boards.delete().not("archived_at", "is", null),
     notFound: MESSAGES.notArchived,
     logMessage: "Falha ao apagar quadro",
