@@ -15,7 +15,7 @@ export default function ClosingSection() {
         </svg>
         <h2 className={shared.title}>Conheça o código do projeto</h2>
         <p className={shared.lead}>
-          O K-TEAM é feito com Next.js, React e CSS Modules. O código está aberto no GitHub.
+          O K-TEAM é feito com Next.js, React, CSS Modules e PLpgSQL. O código está aberto no GitHub.
         </p>
         <ButtonLink href={GITHUB_URL} className={styles.action}>
           Código no GitHub
