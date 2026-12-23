@@ -1,11 +1,11 @@
 /* Fonte: Design v1/new-trello.css, .nt-scrim--card, .nt-modal e "CARD ABERTO EM PARTES".
+   Abaixo de 768px, o card é um painel preso embaixo, com a altura do conteúdo.
    Até 1023px aparece uma parte por vez; a partir de 1024px, "Detalhes" fica à direita. */
 .scrim {
   position: fixed;
   inset: 0;
   z-index: 30;
   display: flex;
-  align-items: stretch;
   justify-content: center;
   height: 100dvh;
   background: var(--scrim);
@@ -145,6 +145,68 @@ textarea.text {
   from {
     opacity: 0;
     transform: translateY(8px);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes scrim-in {
+  from {
+    background-color: transparent;
+  }
+}
+
+@media (max-width: 767.98px) {
+  /* --covered-*: parte da tela coberta pelo teclado (lib/followKeyboard.js). */
+  .scrim {
+    align-items: flex-end;
+    padding: var(--covered-top, 0px) 0 var(--covered-bottom, 0px);
+    background: var(--scrim-sheet);
+    animation: scrim-in var(--duration-base) ease-out;
+  }
+
+  /* 100% é a altura visível: 100dvh menos o teclado. Os 64px deixam o quadro aparecer. */
+  .modal {
+    max-height: calc(100% - var(--space-8));
+    padding-bottom: max(0px, env(safe-area-inset-bottom) - var(--covered-bottom, 0px));
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    overflow: hidden;
+    animation-name: sheet-in;
+  }
+
+  /* Alça só decorativa: não arrasta nem recebe foco. */
+  .modal::before {
+    content: "";
+    flex: none;
+    width: 40px;
+    height: 4px;
+    margin: var(--space-2) auto 0;
+    border-radius: var(--radius-pill);
+    background: var(--border-strong);
+  }
+
+  .scroll {
+    flex: 0 1 auto;
+    overscroll-behavior: contain;
+  }
+
+  /* --fit-height: só onde não há field-sizing (lib/fitTextArea.js). */
+  textarea.text {
+    height: var(--fit-height, auto);
+    min-height: 120px;
+    max-height: 240px;
+    field-sizing: content;
+  }
+}
+
+@media (max-width: 767.98px) and (prefers-reduced-motion: reduce) {
+  .scrim,
+  .modal {
+    animation: none;
   }
 }
 

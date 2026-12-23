@@ -230,6 +230,25 @@ describe("card novo", () => {
     expect(createCard).not.toHaveBeenCalled();
   });
 
+  it("tocar no fundo escuro com título fecha e não perde o que foi digitado", async () => {
+    let respond;
+    createCard.mockReturnValue(new Promise((resolve) => (respond = resolve)));
+    render(<Board board={board()} />);
+    await openNew();
+    const modal = screen.getByRole("dialog");
+    expect(modal).toHaveAttribute("aria-modal", "true");
+
+    await user.keyboard("Boleto");
+    await user.click(modal.parentElement);
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(createCard.mock.calls).toEqual([[{ boardId: "b1", columnId: "c1", title: "Boleto" }]]);
+    // A resposta que chega depois não reabre a janela.
+    respond({ ok: true, cardId: "k9" });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("cria uma vez só, mesmo digitando durante o envio, e continua editando o mesmo card", async () => {
     let respond;
     createCard.mockReturnValue(new Promise((resolve) => (respond = resolve)));

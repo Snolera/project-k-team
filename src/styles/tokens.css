@@ -64,6 +64,7 @@
 
   /* só do New-Trello: o Turno ainda não define */
   --scrim: rgba(43, 29, 34, 0.48);
+  --scrim-sheet: rgba(18, 18, 18, 0.68); /* atrás do card aberto no celular */
   --duration-fast: 150ms;
   --duration-base: 200ms;
   --duration-slow: 250ms;

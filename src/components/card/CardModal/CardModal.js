@@ -17,6 +17,8 @@ import {
   toDraft,
 } from "@/lib/cards";
 import { countDone } from "@/lib/checklists";
+import { fitTextArea } from "@/lib/fitTextArea";
+import { followKeyboard } from "@/lib/followKeyboard";
 import CardComplete from "../CardComplete/CardComplete";
 import CardDetails from "../CardDetails/CardDetails";
 import CardSteps from "../CardSteps/CardSteps";
@@ -127,10 +129,12 @@ export default function CardModal({
   return (
     <Dialog.Root open onOpenChange={onClose}>
       <Dialog.Portal>
-        <Dialog.Overlay className={styles.scrim}>
+        <Dialog.Overlay ref={followKeyboard} className={styles.scrim}>
           <Dialog.Content
             ref={contentRef}
             className={styles.modal}
+            // O Radix só esconde o resto da página do leitor de tela, sem este atributo.
+            aria-modal="true"
             aria-describedby={undefined}
             onOpenAutoFocus={(event) => {
               // Card novo: cursor no título. Card existente: o foco fica na janela,
@@ -209,13 +213,17 @@ export default function CardModal({
                   />
                   <div className={styles.description}>
                     <TextArea
+                      ref={fitTextArea}
                       label="Descrição"
                       placeholder="Ex: Criar a tela de pagamento com Pix, cartão e boleto. No boleto, avisar que o pagamento está pendente."
                       maxLength={CARD_DESCRIPTION_MAX}
                       className={styles.text}
                       describedBy={counterId}
                       value={draft.description}
-                      onChange={(event) => change({ description: event.target.value })}
+                      onChange={(event) => {
+                        change({ description: event.target.value });
+                        fitTextArea(event.target);
+                      }}
                       onBlur={commit}
                     />
                     <CharCounter
