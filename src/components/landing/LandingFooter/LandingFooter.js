@@ -7,7 +7,7 @@ export default function LandingFooter() {
     <footer className={styles.footer}>
       <div className={`${shared.wrap} ${styles.content}`}>
         <p>K-TEAM, projeto pessoal de {AUTHOR_NAME}</p>
-        <p>Next.js, React e CSS Modules, com o design system Turno</p>
+        <p>Next.js, React, CSS Modules e PLpgSQL</p>
       </div>
     </footer>
   );
