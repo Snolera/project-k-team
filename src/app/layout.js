@@ -1,5 +1,6 @@
 import { Plus_Jakarta_Sans } from "next/font/google";
 import MotionProvider from "@/components/MotionProvider/MotionProvider";
+import { SITE_URL } from "@/lib/site";
 import "@/styles/tokens.css";
 import "@/styles/globals.css";
 
@@ -11,9 +12,10 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "K-TEAM",
   description: "Kanban pessoal",
-  // RNF08: fora dos buscadores.
+  // RNF08: fora dos buscadores. Só a landing troca este valor.
   robots: { index: false, follow: false },
 };
 

@@ -1,0 +1,46 @@
+.hero {
+  padding-block-start: clamp(2.5rem, 1.6rem + 3.6vw, 5rem);
+}
+
+.text,
+.side {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.title {
+  font-size: var(--lp-display);
+  font-weight: var(--weight-bold);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.shot {
+  margin-top: clamp(2.5rem, 2rem + 2.4vw, 4rem);
+}
+
+@media (min-width: 768px) {
+  .action {
+    justify-self: start;
+  }
+
+  /* Corta a sobra vazia de baixo do quadro. */
+  .shot img {
+    aspect-ratio: 1280 / 704;
+    object-fit: cover;
+    object-position: top;
+  }
+}
+
+@media (min-width: 1024px) {
+  .text {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: var(--space-8);
+    align-items: end;
+  }
+
+  .side {
+    padding-bottom: var(--space-2);
+  }
+}

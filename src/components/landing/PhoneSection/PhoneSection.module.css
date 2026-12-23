@@ -1,0 +1,88 @@
+.band {
+  margin-top: var(--lp-gap);
+  padding-block: clamp(4rem, 3rem + 4vw, 6.5rem);
+  overflow: hidden;
+  background: var(--text);
+  color: var(--surface);
+}
+
+/* .band junto: precisa ganhar da cor de shared.module.css. */
+.band .lead {
+  color: var(--lp-on-dark-muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+
+/* A fila vai até as bordas da tela e desliza com encaixe. */
+.phones {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  margin: 0 calc(-1 * var(--lp-side));
+  padding: 0 var(--lp-side);
+  overflow-x: auto;
+  scroll-padding-inline: var(--lp-side);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+/* Rosa escuro some no fundo escuro; para dentro, porque a faixa corta o que passa. */
+.phones:focus-visible {
+  outline-color: var(--board-accent);
+  outline-offset: -2px;
+}
+
+.phone {
+  flex: none;
+  width: 264px;
+  overflow: hidden;
+  border: 6px solid var(--lp-frame);
+  border-radius: 28px;
+  background: var(--surface);
+  scroll-snap-align: start;
+}
+
+.image {
+  width: 100%;
+  height: auto;
+}
+
+@media (min-width: 768px) {
+  .phone {
+    width: 280px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .band {
+    padding-block: 104px 0;
+  }
+
+  .grid {
+    grid-template-columns: 336px minmax(0, 1fr);
+    column-gap: var(--space-8);
+    align-items: start;
+  }
+
+  /* Os três cabem lado a lado; a altura corta a parte de baixo dos celulares. */
+  .phones {
+    gap: var(--space-5);
+    height: 560px;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .phone {
+    width: calc((100% - 48px) / 3);
+  }
+
+  .phone:nth-child(2) {
+    margin-top: var(--space-7);
+  }
+}

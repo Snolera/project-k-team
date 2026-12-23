@@ -1,0 +1,41 @@
+/* Tokens só da landing (handoff, seção 3). */
+.page {
+  --lp-display: clamp(2.375rem, 1.6rem + 3.4vw, 4rem);
+  --lp-title: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
+  --lp-lead: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  --lp-gap: clamp(4rem, 2.6rem + 6vw, 7.5rem);
+  --lp-side: clamp(1rem, 0.4rem + 2.6vw, 2.5rem);
+  --lp-on-dark-muted: #e6d9dc;
+  --lp-frame: #4a373d;
+}
+
+/* Fica fora da tela até receber o foco do teclado. */
+.skip {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  color: var(--text);
+  font-weight: var(--weight-strong);
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+/* Recebe o foco só pelo link de pular: o contorno na página toda não ajuda. */
+.main {
+  scroll-margin-top: 64px;
+}
+
+.main:focus {
+  outline: none;
+}

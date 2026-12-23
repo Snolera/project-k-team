@@ -74,11 +74,11 @@ Vídeos e documentos · mais de um usuário · tela de cadastro · recuperação
 | RNF01 | Telas utilizáveis a partir de 360 px de largura |
 | RNF02 | Quadro com 200 cards abre em até 2 s em rede comum (meta) |
 | RNF03 | Senha tratada só pelo Supabase Auth; o app não a guarda |
-| RNF04 | Toda tabela com RLS. Toda página e imagem exigem sessão, exceto o login |
+| RNF04 | Toda tabela com RLS. Toda página e imagem exigem sessão, exceto o login e a landing (`/`), que não usa o banco |
 | RNF05 | Limitar tentativas de login pelos limites do Supabase Auth (por IP) |
 | RNF06 | Acessibilidade WCAG 2.2 AA: teclado, contraste e rótulos. Mover card sem arrastar |
 | RNF07 | Entradas validadas com Zod e também por restrições no banco |
-| RNF08 | App fora dos buscadores (`noindex`) |
+| RNF08 | App fora dos buscadores (`noindex`). Só a landing (`/`) pode ser indexada |
 | RNF09 | LGPD: guardar o mínimo (ver 2.5) |
 
 ### 2.3 Regras de negócio

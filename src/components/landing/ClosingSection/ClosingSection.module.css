@@ -1,0 +1,22 @@
+.closing {
+  margin-top: var(--lp-gap);
+  padding-block: clamp(4rem, 3rem + 4vw, 7rem);
+  background: var(--surface-subtle);
+}
+
+.content {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.mark {
+  width: 64px;
+  height: 64px;
+  color: var(--primary);
+}
+
+@media (min-width: 768px) {
+  .action {
+    justify-self: start;
+  }
+}

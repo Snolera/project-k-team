@@ -1,0 +1,23 @@
+.shot {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+/* A mesma faixa do card de quadro. */
+.strip::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--board-accent);
+}
+
+.image {
+  width: 100%;
+  height: auto;
+}

@@ -1,0 +1,17 @@
+.boards {
+  display: grid;
+  gap: var(--space-6);
+}
+
+@media (min-width: 1024px) {
+  .boards {
+    grid-template-columns: minmax(0, 1fr) 304px;
+    column-gap: var(--space-8);
+    align-items: center;
+  }
+
+  /* Só visual: no HTML o texto continua antes do print. */
+  .shot {
+    order: -1;
+  }
+}
