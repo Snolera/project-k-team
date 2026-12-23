@@ -6,6 +6,7 @@ const CHAIN_METHODS = [
   "update",
   "delete",
   "eq",
+  "neq",
   "is",
   "not",
   "in",

@@ -4,6 +4,9 @@ export const CHECKLIST_TITLE_MAX = 120;
 export const CHECKLIST_ITEM_MAX = 300;
 // Itens por envio em "Item em massa". Limite do app, não do banco.
 export const BULK_ITEMS_MAX = 100;
+// "Copiar de outro card": checklists por cópia e cards mostrados para escolher.
+export const COPY_CHECKLISTS_MAX = 50;
+export const CHECKLIST_SOURCES_LIMIT = 300;
 
 // Ordem de checklists e itens. O id desempata posições iguais: a ordem não muda de uma
 // carga para outra.

@@ -1,7 +1,7 @@
 // @vitest-environment node
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeQuery } from "@/test-utils/fakeSupabase";
-import { getCardParts } from "./cards";
+import { getCardParts, listChecklistSources } from "./cards";
 
 const IDS = { boardId: "b1", cardId: "k1" };
 let query;
@@ -85,4 +85,61 @@ it("falha registrando só o código", async () => {
 
   await expect(getCardParts(supabase, IDS)).rejects.toThrow("Não foi possível carregar o card.");
   expect(console.error).toHaveBeenCalledWith("Falha ao abrir card", { code: "PGRST000" });
+});
+
+describe("listChecklistSources", () => {
+  const source = (id, fields) => ({
+    id,
+    title: "Site",
+    archived_at: null,
+    boards: { name: "Loja", archived_at: null },
+    checklists: [
+      { id: "l2", title: "Depois", position: 1, checklist_items: [] },
+      { id: "l1", title: "Antes", position: 0, checklist_items: [{ count: 7 }] },
+    ],
+    ...fields,
+  });
+
+  it("traz os outros cards com checklist e marca os arquivados, pelo card ou pelo quadro", async () => {
+    query.result = {
+      data: [
+        source("k2"),
+        source("k3", { archived_at: "2026-12-22T10:00:00Z" }),
+        source("k4", { boards: { name: "Velho", archived_at: "2026-12-22T10:00:00Z" } }),
+      ],
+      error: null,
+    };
+
+    const { cards, hasMore } = await listChecklistSources(supabase, { cardId: "k1" });
+    expect(hasMore).toBe(false);
+    expect(cards[0]).toEqual({
+      id: "k2",
+      title: "Site",
+      boardName: "Loja",
+      archived: false,
+      checklists: [
+        { id: "l1", title: "Antes", itemCount: 7 },
+        { id: "l2", title: "Depois", itemCount: 0 },
+      ],
+    });
+    expect(cards.map((card) => card.archived)).toEqual([false, true, true]);
+    expect(query.neq).toHaveBeenCalledWith("id", "k1");
+  });
+
+  it("avisa quando há mais cards que o limite", async () => {
+    query.result = { data: Array.from({ length: 301 }, (_, i) => source(`k${i}`)), error: null };
+
+    const { cards, hasMore } = await listChecklistSources(supabase, { cardId: "k1" });
+    expect(cards).toHaveLength(300);
+    expect(hasMore).toBe(true);
+  });
+
+  it("falha registrando só o código", async () => {
+    query.result = { data: null, error: { code: "PGRST000", message: "detalhe" } };
+
+    await expect(listChecklistSources(supabase, { cardId: "k1" })).rejects.toThrow(
+      "Não foi possível carregar os cards.",
+    );
+    expect(console.error).toHaveBeenCalledWith(expect.any(String), { code: "PGRST000" });
+  });
 });

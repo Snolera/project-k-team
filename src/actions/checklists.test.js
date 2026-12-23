@@ -280,3 +280,147 @@ describe("excluir", () => {
     expect(revalidatePath).toHaveBeenCalledWith(PATH);
   });
 });
+
+describe("copyChecklists", () => {
+  const SOURCE_A = "66666666-8c1a-4e7b-9a43-2f0d6c1e9b10";
+  const SOURCE_B = "77777777-8c1a-4e7b-9a43-2f0d6c1e9b10";
+  const COPY_A = "88888888-8c1a-4e7b-9a43-2f0d6c1e9b10";
+  const COPY_B = "99999999-8c1a-4e7b-9a43-2f0d6c1e9b10";
+  const INPUT = {
+    boardId: BOARD,
+    cardId: CARD,
+    copies: [
+      { sourceId: SOURCE_B, checklistId: COPY_B },
+      { sourceId: SOURCE_A, checklistId: COPY_A },
+    ],
+  };
+  const SOURCES = [
+    {
+      id: SOURCE_B,
+      title: "Publicar",
+      position: 1,
+      checklist_items: [{ id: ITEM, content: "Domínio", position: 0 }],
+    },
+    {
+      id: SOURCE_A,
+      title: "Briefing",
+      position: 0,
+      checklist_items: [
+        { id: OTHER, content: "Textos", position: 5 },
+        { id: LIST, content: "Logo", position: 2 },
+      ],
+    },
+  ];
+  const DB_ERROR = { data: null, error: { code: "PGRST000", message: "detalhe" } };
+  const DONE = { data: null, error: null };
+
+  // Ordem das consultas: card, origens, checklists, itens e, se falhar, a limpeza.
+  function mockCopy({ card = { id: CARD, checklists: [] }, sources = SOURCES, writes = [] } = {}) {
+    const results = [{ data: card, error: null }, { data: sources, error: null }, ...writes];
+    const queries = results.map((result) => fakeQuery(result));
+    queries.forEach((entry) => supabase.from.mockReturnValueOnce(entry));
+    return queries;
+  }
+
+  it("copia na ordem da origem, no fim do card e com tudo desmarcado", async () => {
+    const [card, sources, lists, items] = mockCopy({
+      card: { id: CARD, checklists: [{ id: LIST, position: 3, checklist_items: [] }] },
+      writes: [DONE, DONE],
+    });
+
+    const result = await actions.copyChecklists(INPUT);
+
+    expect(card.eq).toHaveBeenCalledWith("board_id", BOARD);
+    expect(card.is).toHaveBeenCalledWith("archived_at", null);
+    expect(sources.in).toHaveBeenCalledWith("id", [SOURCE_B, SOURCE_A]);
+    expect(lists.insert).toHaveBeenCalledWith([
+      { id: COPY_A, card_id: CARD, title: "Briefing", position: 4 },
+      { id: COPY_B, card_id: CARD, title: "Publicar", position: 5 },
+    ]);
+    const id = expect.any(String);
+    expect(items.insert).toHaveBeenCalledWith([
+      { id, checklist_id: COPY_A, content: "Logo", position: 0 },
+      { id, checklist_id: COPY_A, content: "Textos", position: 1 },
+      { id, checklist_id: COPY_B, content: "Domínio", position: 0 },
+    ]);
+    expect(result.ok).toBe(true);
+    expect(result.checklists[0]).toEqual({
+      id: COPY_A,
+      title: "Briefing",
+      position: 4,
+      items: [
+        { id, content: "Logo", position: 0, done: false },
+        { id, content: "Textos", position: 1, done: false },
+      ],
+    });
+    // Itens novos: nenhum id da origem é reaproveitado.
+    expect(items.insert.mock.calls[0][0].map((row) => row.id)).not.toContain(LIST);
+    expect(revalidatePath).toHaveBeenCalledWith(PATH);
+  });
+
+  it("se os itens falharem, apaga os checklists criados e oferece nova tentativa", async () => {
+    const [, , , , cleanup] = mockCopy({ writes: [DONE, DB_ERROR, DONE] });
+
+    expect(await actions.copyChecklists(INPUT)).toEqual({ error: GENERIC, canRetry: true });
+    expect(cleanup.delete).toHaveBeenCalled();
+    expect(cleanup.in).toHaveBeenCalledWith("id", [COPY_A, COPY_B]);
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("repetir não duplica o que já entrou e completa o que ficou sem itens", async () => {
+    const [, , items] = mockCopy({
+      card: {
+        id: CARD,
+        checklists: [
+          {
+            id: COPY_A,
+            position: 0,
+            checklist_items: [{ id: OTHER, content: "Logo", position: 0, done_at: NOW }],
+          },
+          { id: COPY_B, position: 1, checklist_items: [] },
+        ],
+      },
+      writes: [DONE],
+    });
+
+    const result = await actions.copyChecklists(INPUT);
+
+    expect(supabase.from).toHaveBeenCalledTimes(3);
+    expect(items.insert).toHaveBeenCalledWith([
+      { id: expect.any(String), checklist_id: COPY_B, content: "Domínio", position: 0 },
+    ]);
+    expect(result.checklists[0].items).toEqual([
+      { id: OTHER, content: "Logo", position: 0, done: true },
+    ]);
+  });
+
+  it("não grava nada se o card de destino ou uma das origens não existe mais", async () => {
+    mockCopy({ card: null });
+    expect(await actions.copyChecklists(INPUT)).toEqual({ error: CARD_NOT_FOUND });
+
+    mockCopy({ sources: [SOURCES[0]] });
+    expect(await actions.copyChecklists(INPUT)).toEqual({
+      error: "Um dos checklists escolhidos não existe mais. Escolha o card de novo.",
+    });
+    expect(supabase.from).toHaveBeenCalledTimes(4);
+  });
+
+  it("falha na leitura não grava nada", async () => {
+    query.result = DB_ERROR;
+
+    expect(await actions.copyChecklists(INPUT)).toEqual({ error: GENERIC, canRetry: true });
+    expect(supabase.from).toHaveBeenCalledTimes(2);
+  });
+
+  it("exige sessão e recusa entrada inválida sem chamar o banco", async () => {
+    expect(await actions.copyChecklists({ ...INPUT, copies: [] })).toEqual({ error: GENERIC });
+    expect(await actions.copyChecklists({ ...INPUT, cardId: "x" })).toEqual({
+      error: CARD_NOT_FOUND,
+    });
+    expect(await actions.copyChecklists({ ...INPUT, user_id: OTHER })).toEqual({ error: GENERIC });
+
+    requireUser.mockRejectedValue(new Error("NEXT_REDIRECT:/login"));
+    await expect(actions.copyChecklists(INPUT)).rejects.toThrow("NEXT_REDIRECT:/login");
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+});

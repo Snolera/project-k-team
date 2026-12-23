@@ -1,4 +1,4 @@
-import { byPosition } from "@/lib/checklists";
+import { byPosition, CHECKLIST_SOURCES_LIMIT } from "@/lib/checklists";
 
 // Partes do card que só são lidas quando ele abre, para o quadro continuar leve.
 // Devolve null se o card não existe, está arquivado, é de outro quadro ou de outra pessoa.
@@ -39,6 +39,42 @@ export async function getCardParts(supabase, { boardId, cardId }) {
       createdAt: comment.created_at,
       // Na criação, o banco grava as duas datas iguais. Só a edição muda updated_at.
       edited: comment.updated_at !== comment.created_at,
+    })),
+  };
+}
+
+// Cards de onde dá para copiar checklists: os que têm algum, de todos os quadros e também
+// os arquivados. Só títulos e quantidades: os itens são lidos na hora de copiar.
+export async function listChecklistSources(supabase, { cardId }) {
+  const { data, error } = await supabase
+    .from("cards")
+    // checklists!inner: card sem checklist fica de fora.
+    .select(
+      "id, title, archived_at, boards!inner(name, archived_at), checklists!inner(id, title, position, checklist_items(count))",
+    )
+    .neq("id", cardId)
+    .order("created_at", { ascending: false })
+    .order("id")
+    // Um a mais que o limite, para saber se ficou algum de fora.
+    .limit(CHECKLIST_SOURCES_LIMIT + 1);
+
+  if (error) {
+    console.error("Falha ao listar cards com checklist", { code: error.code });
+    throw new Error("Não foi possível carregar os cards.");
+  }
+
+  return {
+    hasMore: data.length > CHECKLIST_SOURCES_LIMIT,
+    cards: data.slice(0, CHECKLIST_SOURCES_LIMIT).map((card) => ({
+      id: card.id,
+      title: card.title,
+      boardName: card.boards.name,
+      archived: card.archived_at !== null || card.boards.archived_at !== null,
+      checklists: card.checklists.toSorted(byPosition).map((checklist) => ({
+        id: checklist.id,
+        title: checklist.title,
+        itemCount: checklist.checklist_items[0]?.count ?? 0,
+      })),
     })),
   };
 }

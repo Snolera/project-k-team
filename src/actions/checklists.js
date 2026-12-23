@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { byPosition } from "@/lib/checklists";
 import {
   deleteRow,
   FOREIGN_KEY_VIOLATION,
@@ -10,6 +11,7 @@ import {
 } from "@/lib/serverActions";
 import {
   checklistIdsSchema,
+  copyChecklistsSchema,
   createChecklistSchema,
   createItemsSchema,
   itemContentSchema,
@@ -59,6 +61,122 @@ export async function createChecklist(input) {
       return error ? { dbError: error } : { ok: true, position };
     },
   );
+}
+
+const toItem = ({ id, content, position, done_at: doneAt }) => ({
+  id,
+  content,
+  position,
+  done: doneAt !== null,
+});
+
+// Cópia de um item: id novo e desmarcado.
+const toNewItem = ({ content }, position) => ({
+  id: crypto.randomUUID(),
+  content,
+  position,
+  done: false,
+});
+
+// "Copiar de outro card": cópias independentes, no fim do card e com tudo desmarcado.
+// Os textos são lidos do banco, e não recebidos da tela. O RLS só deixa ler, como origem,
+// checklists da própria pessoa; a origem pode estar arquivada.
+export async function copyChecklists(input) {
+  return perform(
+    copyChecklistsSchema,
+    input,
+    "Falha ao copiar checklists",
+    async (supabase, { boardId, cardId, copies }) => {
+      const sourceIds = copies.map(({ sourceId }) => sourceId);
+      const [card, sources] = await Promise.all([
+        supabase
+          .from("cards")
+          .select("id, checklists(id, position, checklist_items(id, content, position, done_at))")
+          .eq("id", cardId)
+          .eq("board_id", boardId)
+          .is("archived_at", null)
+          .maybeSingle(),
+        supabase
+          .from("checklists")
+          .select("id, title, position, checklist_items(id, content, position)")
+          .in("id", sourceIds),
+      ]);
+      const readError = card.error ?? sources.error;
+      if (readError) return { dbError: readError };
+      if (!card.data) return { error: MESSAGES.cardNotFound };
+
+      const sourceOf = new Map(sources.data.map((source) => [source.id, source]));
+      if (sourceIds.some((id) => !sourceOf.has(id))) return { error: MESSAGES.sourceNotFound };
+
+      const saved = new Map(card.data.checklists.map((checklist) => [checklist.id, checklist]));
+      const first = nextPosition(card.data.checklists);
+      const checklists = copies
+        .map(({ sourceId, checklistId }) => ({ checklistId, source: sourceOf.get(sourceId) }))
+        .toSorted((a, b) => byPosition(a.source, b.source))
+        .map(({ checklistId, source }, index) => {
+          const existing = saved.get(checklistId);
+          // Pedido repetido depois de perder a resposta: vale o que já foi gravado.
+          const savedItems = existing?.checklist_items ?? [];
+          return {
+            id: checklistId,
+            title: source.title,
+            position: existing?.position ?? first + index,
+            items:
+              savedItems.length > 0
+                ? savedItems.toSorted(byPosition).map(toItem)
+                : source.checklist_items.toSorted(byPosition).map(toNewItem),
+          };
+        });
+
+      const newLists = checklists.filter(({ id }) => !saved.has(id));
+      const newItems = checklists
+        .filter(({ id }) => !saved.get(id)?.checklist_items.length)
+        .flatMap((checklist) =>
+          checklist.items.map(({ id, content, position }) => ({
+            id,
+            checklist_id: checklist.id,
+            content,
+            position,
+          })),
+        );
+
+      if (newLists.length > 0) {
+        const { error } = await supabase
+          .from("checklists")
+          .insert(
+            newLists.map(({ id, title, position }) => ({ id, card_id: cardId, title, position })),
+          );
+        if (error?.code === FOREIGN_KEY_VIOLATION) return { error: MESSAGES.cardNotFound };
+        if (error) return { dbError: error };
+      }
+
+      if (newItems.length > 0) {
+        const { error } = await supabase.from("checklist_items").insert(newItems);
+        if (error) {
+          await undoCopy(supabase, newLists);
+          return { dbError: error };
+        }
+      }
+
+      refreshBoard(boardId);
+      return { ok: true, checklists };
+    },
+  );
+}
+
+// Por quê: checklists e itens são duas gravações, sem transação. Sem isto, uma falha na
+// segunda deixaria checklists vazios no card. Se a limpeza também falhar, repetir a cópia
+// completa os que ficaram vazios.
+async function undoCopy(supabase, checklists) {
+  if (checklists.length === 0) return;
+  const { error } = await supabase
+    .from("checklists")
+    .delete()
+    .in(
+      "id",
+      checklists.map(({ id }) => id),
+    );
+  if (error) console.error("Falha ao desfazer cópia de checklists", { code: error.code });
 }
 
 export async function renameChecklist(input) {

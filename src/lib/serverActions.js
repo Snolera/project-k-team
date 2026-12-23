@@ -6,6 +6,7 @@ export const MESSAGES = {
   generic: "Não foi possível salvar agora. Tente de novo.",
   cardNotFound: "Card não encontrado. Ele pode ter sido arquivado ou apagado.",
   checklistNotFound: "Checklist não encontrado. Ele pode ter sido excluído.",
+  sourceNotFound: "Um dos checklists escolhidos não existe mais. Escolha o card de novo.",
   itemNotFound: "Item não encontrado. Ele pode ter sido excluído.",
   commentNotFound: "Comentário não encontrado. Ele pode ter sido excluído.",
 };
