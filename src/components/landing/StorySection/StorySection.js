@@ -1,3 +1,4 @@
+import Reveal from "../Reveal/Reveal";
 import StepsCarousel from "../StepsCarousel/StepsCarousel";
 import StoryStep from "../StoryStep/StoryStep";
 import shared from "../shared.module.css";
@@ -32,21 +33,27 @@ const STEPS = [
   },
 ];
 
+// No celular (carrossel), a seção aparece de uma vez. Em telas maiores, o título e
+// cada passo aparecem por conta própria.
 export default function StorySection() {
   return (
-    <section id="card" className={`${shared.wrap} ${shared.anchor} ${shared.section}`}>
-      <div className={shared.head}>
+    <Reveal
+      id="card"
+      on="phone"
+      className={`${shared.wrap} ${shared.anchor} ${shared.section}`}
+    >
+      <Reveal as="div" on="wide" className={shared.head}>
         <h2 className={shared.title}>Tudo sobre a tarefa fica no card</h2>
         <p className={shared.lead}>
           Veja um exemplo: a página de checkout de uma loja de cursos.
         </p>
-      </div>
+      </Reveal>
       <StepsCarousel titles={STEPS.map(({ title }) => title)}>
         {STEPS.map((step) => (
           <StoryStep key={step.title} {...step} />
         ))}
         <StoryStep {...STEPS[0]} copy />
       </StepsCarousel>
-    </section>
+    </Reveal>
   );
 }

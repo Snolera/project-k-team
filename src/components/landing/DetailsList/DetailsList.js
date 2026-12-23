@@ -1,9 +1,10 @@
+import Reveal from "../Reveal/Reveal";
 import shared from "../shared.module.css";
 import styles from "./DetailsList.module.css";
 
 export default function DetailsList({ items }) {
   return (
-    <section
+    <Reveal
       id="detalhes"
       className={`${shared.wrap} ${shared.anchor} ${shared.section} ${styles.details}`}
     >
@@ -16,6 +17,6 @@ export default function DetailsList({ items }) {
           </div>
         ))}
       </dl>
-    </section>
+    </Reveal>
   );
 }

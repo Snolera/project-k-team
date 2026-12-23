@@ -1,12 +1,13 @@
 import ButtonLink from "@/components/ui/ButtonLink/ButtonLink";
 import { GITHUB_URL } from "@/lib/site";
+import Reveal from "../Reveal/Reveal";
 import Screenshot from "../Screenshot/Screenshot";
 import shared from "../shared.module.css";
 import styles from "./Hero.module.css";
 
 export default function Hero() {
   return (
-    <section id="inicio" className={`${shared.wrap} ${shared.anchor} ${styles.hero}`}>
+    <Reveal id="inicio" className={`${shared.wrap} ${shared.anchor} ${styles.hero}`}>
       <div className={styles.text}>
         <h1 className={styles.title}>Saiba em que pé está cada projeto</h1>
         <div className={styles.side}>
@@ -28,6 +29,6 @@ export default function Hero() {
         strip
         priority
       />
-    </section>
+    </Reveal>
   );
 }

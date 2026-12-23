@@ -1,11 +1,12 @@
 import ButtonLink from "@/components/ui/ButtonLink/ButtonLink";
 import { GITHUB_URL } from "@/lib/site";
+import Reveal from "../Reveal/Reveal";
 import shared from "../shared.module.css";
 import styles from "./ClosingSection.module.css";
 
 export default function ClosingSection() {
   return (
-    <section id="codigo" className={`${shared.anchor} ${styles.closing}`}>
+    <Reveal id="codigo" className={`${shared.anchor} ${styles.closing}`}>
       <div className={`${shared.wrap} ${styles.content}`}>
         {/* Em SVG porque o logo.png tem 48px e ficaria borrado neste tamanho. */}
         <svg className={styles.mark} viewBox="0 0 48 48" aria-hidden="true">
@@ -20,6 +21,6 @@ export default function ClosingSection() {
           Código no GitHub
         </ButtonLink>
       </div>
-    </section>
+    </Reveal>
   );
 }

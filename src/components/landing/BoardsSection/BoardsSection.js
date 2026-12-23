@@ -1,10 +1,11 @@
+import Reveal from "../Reveal/Reveal";
 import Screenshot from "../Screenshot/Screenshot";
 import shared from "../shared.module.css";
 import styles from "./BoardsSection.module.css";
 
 export default function BoardsSection() {
   return (
-    <section
+    <Reveal
       id="quadros"
       className={`${shared.wrap} ${shared.anchor} ${shared.section} ${styles.boards}`}
     >
@@ -20,6 +21,6 @@ export default function BoardsSection() {
         alt="Lista com seis quadros e filtro por Estudo, Venda e Empresa"
         className={styles.shot}
       />
-    </section>
+    </Reveal>
   );
 }

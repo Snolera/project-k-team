@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Reveal from "../Reveal/Reveal";
 import shared from "../shared.module.css";
 import styles from "./PhoneSection.module.css";
 
@@ -16,7 +17,7 @@ const SCREENS = [
 
 export default function PhoneSection() {
   return (
-    <section id="celular" className={`${shared.anchor} ${styles.band}`}>
+    <Reveal id="celular" className={`${shared.anchor} ${styles.band}`}>
       <div className={`${shared.wrap} ${styles.grid}`}>
         <div className={shared.head}>
           <h2 className={shared.title}>No celular, deslize entre as colunas</h2>
@@ -41,6 +42,6 @@ export default function PhoneSection() {
           ))}
         </ul>
       </div>
-    </section>
+    </Reveal>
   );
 }
