@@ -29,6 +29,7 @@
   --open: #9c4422;
   --open-soft: #fdede3;
   --neutral-soft: #f1ecea;
+  --board-accent: #f0789a;        /* faixa decorativa do card de quadro */
 
   /* tipografia */
   --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;

@@ -13,6 +13,18 @@
   transition: border-color var(--duration-fast) var(--ease-out);
 }
 
+/* Faixa decorativa embaixo. O recorte segue a curva dos cantos sem overflow: hidden, que
+   cortaria o contorno de foco e o menu. */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: -1px; /* cobre a borda de 1px do card */
+  border-radius: inherit;
+  background: var(--board-accent);
+  clip-path: inset(calc(100% - 4px) 0 0 0);
+  pointer-events: none;
+}
+
 .card:hover {
   border-color: var(--border-strong);
 }
