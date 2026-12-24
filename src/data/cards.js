@@ -1,4 +1,22 @@
+import { ATTACHMENTS_BUCKET } from "@/lib/attachments";
+import { SIGNED_URL_SECONDS } from "@/lib/cardFiles";
 import { byPosition, CHECKLIST_SOURCES_LIMIT } from "@/lib/checklists";
+
+// Link temporário de cada imagem, por caminho. Uma falha aqui não impede de abrir o card:
+// a imagem fica sem link, e a tela oferece carregar de novo.
+async function signUrls(supabase, paths) {
+  if (paths.length === 0) return new Map();
+  try {
+    const { data, error } = await supabase.storage
+      .from(ATTACHMENTS_BUCKET)
+      .createSignedUrls(paths, SIGNED_URL_SECONDS);
+    if (error) throw error;
+    return new Map(data.map(({ path, signedUrl }) => [path, signedUrl]));
+  } catch (cause) {
+    console.error("Falha ao gerar links das imagens", { code: cause?.code ?? "request_failed" });
+    return new Map();
+  }
+}
 
 // Partes do card que só são lidas quando ele abre, para o quadro continuar leve.
 // Devolve null se o card não existe, está arquivado, é de outro quadro ou de outra pessoa.
@@ -6,13 +24,15 @@ export async function getCardParts(supabase, { boardId, cardId }) {
   const { data, error } = await supabase
     .from("cards")
     .select(
-      "id, checklists(id, title, position, checklist_items(id, content, position, done_at)), comments(id, body, created_at, updated_at)",
+      "id, checklists(id, title, position, checklist_items(id, content, position, done_at)), comments(id, body, created_at, updated_at), attachments(id, path, file_name, created_at)",
     )
     .eq("id", cardId)
     .eq("board_id", boardId)
     .is("archived_at", null)
     // Do mais novo para o mais antigo.
     .order("created_at", { referencedTable: "comments", ascending: false })
+    // Na ordem em que foram anexadas.
+    .order("created_at", { referencedTable: "attachments" })
     .maybeSingle();
 
   if (error) {
@@ -20,6 +40,11 @@ export async function getCardParts(supabase, { boardId, cardId }) {
     throw new Error("Não foi possível carregar o card.");
   }
   if (!data) return null;
+
+  const urls = await signUrls(
+    supabase,
+    data.attachments.map(({ path }) => path),
+  );
 
   return {
     checklists: data.checklists.toSorted(byPosition).map((checklist) => ({
@@ -39,6 +64,12 @@ export async function getCardParts(supabase, { boardId, cardId }) {
       createdAt: comment.created_at,
       // Na criação, o banco grava as duas datas iguais. Só a edição muda updated_at.
       edited: comment.updated_at !== comment.created_at,
+    })),
+    images: data.attachments.map((image) => ({
+      id: image.id,
+      name: image.file_name,
+      createdAt: image.created_at,
+      url: urls.get(image.path) ?? null,
     })),
   };
 }

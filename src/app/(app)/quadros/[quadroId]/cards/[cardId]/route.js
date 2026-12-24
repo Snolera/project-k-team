@@ -7,7 +7,7 @@ const HEADERS = { "Cache-Control": "private, no-store" };
 
 const reply = (body, status = 200) => Response.json(body, { status, headers: HEADERS });
 
-// Checklists e comentários do card, lidos quando ele abre.
+// Checklists, comentários e imagens do card, lidos quando ele abre.
 // Por quê uma rota, e não uma Server Action: as actions rodam uma de cada vez, e a
 // leitura ficaria na fila atrás do salvamento automático.
 // Sem sessão, a resposta é um redirecionamento para o login: quem chama precisa olhar

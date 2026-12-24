@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/supabase/auth";
 
-// Base das actions das partes do card (checklists e comentários). Só para o servidor.
+// Base das actions das partes do card (checklists, imagens e comentários). Só para o servidor.
 
 export const MESSAGES = {
   generic: "Não foi possível salvar agora. Tente de novo.",
@@ -9,6 +9,7 @@ export const MESSAGES = {
   sourceNotFound: "Um dos checklists escolhidos não existe mais. Escolha o card de novo.",
   itemNotFound: "Item não encontrado. Ele pode ter sido excluído.",
   commentNotFound: "Comentário não encontrado. Ele pode ter sido excluído.",
+  imageNotFound: "Imagem não encontrada. Ela pode ter sido excluída.",
 };
 
 const ID_MESSAGES = {
@@ -17,8 +18,10 @@ const ID_MESSAGES = {
   checklistId: MESSAGES.checklistNotFound,
   itemId: MESSAGES.itemNotFound,
   commentId: MESSAGES.commentNotFound,
+  attachmentId: MESSAGES.imageNotFound,
 };
-const TEXT_FIELDS = ["title", "content", "body"];
+// Campos em que a mensagem da validação ajuda quem está na tela.
+const EXPLAINED_FIELDS = ["title", "content", "body", "fileName", "mimeType"];
 
 // Código do Postgres para violação de chave estrangeira.
 export const FOREIGN_KEY_VIOLATION = "23503";
@@ -31,20 +34,20 @@ function failure(logMessage, error) {
 
 function invalid(parsed) {
   const { path, message } = parsed.error.issues[0];
-  if (TEXT_FIELDS.includes(path[0])) return { error: message };
+  if (EXPLAINED_FIELDS.includes(path[0])) return { error: message };
   return { error: ID_MESSAGES[path[0]] ?? MESSAGES.generic };
 }
 
 // Toda action passa por aqui: sessão, validação e falha de conexão.
-// work(supabase, data) devolve o resultado, ou { dbError } se o banco recusou.
+// work(supabase, data, userId) devolve o resultado, ou { dbError } se o banco recusou.
 export async function perform(schema, input, logMessage, work) {
-  const { supabase } = await requireUser();
+  const { supabase, userId } = await requireUser();
 
   const parsed = schema.safeParse(input);
   if (!parsed.success) return invalid(parsed);
 
   try {
-    const result = await work(supabase, parsed.data);
+    const result = await work(supabase, parsed.data, userId);
     return result.dbError ? failure(logMessage, result.dbError) : result;
   } catch (cause) {
     return failure(logMessage, cause);

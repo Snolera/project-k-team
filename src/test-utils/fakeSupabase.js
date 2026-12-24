@@ -49,5 +49,18 @@ export function fakeBucket(paths = []) {
     return { data: removed.map((name) => ({ name })), error: null };
   });
 
+  const urlOf = (path) => (bucket.files.has(path) ? `https://storage.test/${path}` : null);
+  bucket.createSignedUrls = vi.fn(async (targets) => ({
+    data: targets.map((path) => ({ path, signedUrl: urlOf(path) })),
+    error: null,
+  }));
+  bucket.createSignedUrl = vi.fn(async (path) =>
+    urlOf(path)
+      ? { data: { signedUrl: urlOf(path) }, error: null }
+      : { data: null, error: { code: "NoSuchKey" } },
+  );
+  bucket.info = vi.fn(async () => ({ data: { size: bucket.size }, error: null }));
+  bucket.size = 1000;
+
   return bucket;
 }
