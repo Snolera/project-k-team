@@ -15,11 +15,12 @@ A página inicial é pública e apresenta o projeto. O app em si tem uma única 
 - **Cards** com título, descrição, prioridade, prazo e conclusão. O texto é salvo sozinho.
 - **Mover cards** arrastando com o mouse, pelo teclado ou pelo menu "Mover para".
 - **Checklists** com progresso, vários itens de uma vez e cópia entre cards.
+- **Imagens** PNG, JPG ou WEBP de até 10 MB, guardadas em um bucket privado e abertas por link temporário.
 - **Comentários** com data e hora.
 - **Arquivo** para restaurar quadros e cards. Só o que está arquivado pode ser apagado de vez.
 - **Celular:** as colunas viram uma galeria que desliza, e o card abre em um painel.
 
-**Próximo passo:** anexar imagens aos cards. A tabela, o bucket privado e as regras de acesso já existem no banco; faltam as telas. Alguns prints da página inicial já mostram essa parte.
+**Próximo passo:** revisão final de celular, acessibilidade, testes e publicação.
 
 ## Tecnologias
 
@@ -28,7 +29,7 @@ A página inicial é pública e apresenta o projeto. O app em si tem uma única 
 | Next.js (App Router) | 16.5 | Telas e servidor no mesmo projeto |
 | React | 19.3 | Interface |
 | JavaScript e CSS Modules | | Código e estilos, com tokens em variáveis CSS |
-| Supabase | gerenciado | Postgres e login |
+| Supabase | gerenciado | Postgres, login e imagens |
 | Zod | 4.6 | Validação das entradas |
 | dnd-kit | 6.3 | Arrastar com mouse e teclado |
 | Radix UI | 1.9 | Base acessível de menus, janelas e abas |

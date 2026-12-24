@@ -60,7 +60,7 @@ export default function CopyChecklists({ readSources, onCopy }) {
       {sources.status === "error" && (
         <PartFailure
           parts={{ failure: sources.failure, retry: sources.failure === "generic" ? retry : null }}
-          what="cards"
+          what="os cards"
         />
       )}
       {sources.status === "ready" && (

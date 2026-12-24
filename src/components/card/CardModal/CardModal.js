@@ -26,13 +26,13 @@ import CardViewPicker from "../CardViewPicker/CardViewPicker";
 import CharCounter from "../CharCounter/CharCounter";
 import Checklists from "../Checklists/Checklists";
 import Comments from "../Comments/Comments";
+import ImageGallery from "../ImageGallery/ImageGallery";
 import SaveStatus from "../SaveStatus/SaveStatus";
 import { createCardSaver } from "./saveCard";
 import styles from "./CardModal.module.css";
 
-// Imagens entram aqui na F6, antes de Comentários.
-const STEPS = ["Descrição", "Detalhes", "Checklists", "Comentários"];
-const [DESCRIPTION, DETAILS, CHECKLISTS, COMMENTS] = STEPS.keys();
+const STEPS = ["Descrição", "Detalhes", "Checklists", "Imagens", "Comentários"];
+const [DESCRIPTION, DETAILS, CHECKLISTS, IMAGES, COMMENTS] = STEPS.keys();
 
 async function saveAfterClose({ title, flush, showToast }) {
   const result = await flush();
@@ -48,7 +48,7 @@ async function saveAfterClose({ title, flush, showToast }) {
 
 // Card aberto. Com `card`, edita; sem ele, cria na coluna `columnId`. O que está
 // digitado vive aqui até ser salvo: o quadro que chega do servidor não mexe nos campos.
-// parts: checklists e comentários do card (useCardParts).
+// parts: checklists, imagens e comentários do card (useCardParts).
 // failure: { message, retry } de mover ou concluir, que não passam pelo salvamento automático.
 export default function CardModal({
   boardId,
@@ -274,6 +274,17 @@ export default function CardModal({
                 <div
                   tabIndex={-1}
                   role="group"
+                  aria-label="Imagens"
+                  className={`${styles.part} ${styles.images}`}
+                >
+                  <p className={styles.readTitle}>{title}</p>
+                  <h3 className={styles.partTitle}>Imagens</h3>
+                  {exists && <ImageGallery parts={parts} />}
+                </div>
+
+                <div
+                  tabIndex={-1}
+                  role="group"
                   aria-label="Comentários"
                   className={`${styles.part} ${styles.comments}`}
                 >
@@ -291,6 +302,11 @@ export default function CardModal({
                         step: CHECKLISTS,
                         label: STEPS[CHECKLISTS],
                         count: items.length > 0 && `${countDone(items)}/${items.length}`,
+                      },
+                      {
+                        step: IMAGES,
+                        label: STEPS[IMAGES],
+                        count: parts.images.length > 0 && parts.images.length,
                       },
                       {
                         step: COMMENTS,

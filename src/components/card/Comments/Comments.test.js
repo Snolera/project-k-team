@@ -10,6 +10,7 @@ const actions = vi.hoisted(() => ({
   deleteComment: vi.fn(),
 }));
 vi.mock("@/actions/comments", () => actions);
+vi.mock("@/actions/attachments", () => ({}));
 vi.mock("@/actions/checklists", () => ({}));
 vi.mock("@/actions/cards", () => ({}));
 vi.mock("@/actions/columns", () => ({}));

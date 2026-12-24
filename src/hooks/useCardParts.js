@@ -13,11 +13,13 @@ import {
   setItemDone,
   updateItem,
 } from "@/actions/checklists";
+import { deleteAttachment } from "@/actions/attachments";
 import { createComment, deleteComment, updateComment } from "@/actions/comments";
 import { useToast } from "@/components/ui/Toast/Toast";
 import { callAction } from "@/lib/actions";
 import { patchById, putInOrder } from "@/lib/checklists";
 import { createRetryId } from "@/lib/ids";
+import { useImageUploads } from "./useImageUploads";
 
 async function readRoute(url, signal) {
   const response = await fetch(url, { signal });
@@ -44,7 +46,7 @@ function createDrafts() {
   };
 }
 
-// Checklists e comentários do card aberto (cardId; sem card, null). Vive no quadro, e não
+// Checklists, imagens e comentários do card aberto (cardId; sem card, null). Vive no quadro, e não
 // na janela do card: o "Desfazer" de um item e os rascunhos continuam valendo se o card
 // for fechado e aberto de novo.
 export function useCardParts({ boardId, cardId }) {
@@ -87,6 +89,19 @@ export function useCardParts({ boardId, cardId }) {
 
   const change = (update, extra) => changePart("checklists", update, extra);
   const changeComments = (update) => changePart("comments", update);
+  const changeImages = (update) => changePart("images", update);
+
+  const imageUploads = useImageUploads({
+    boardId,
+    cardId,
+    onSent: (image) =>
+      changeImages((list) => [...list.filter((other) => other.id !== image.id), image]),
+    onFailedAway: ({ name, error }) =>
+      showToast({
+        kind: "error",
+        message: `A imagem "${name}" não foi enviada. ${error} Abra o card para ver.`,
+      }),
+  });
 
   function changeItems(checklistId, update, extra) {
     change(
@@ -273,12 +288,39 @@ export function useCardParts({ boardId, cardId }) {
     return result;
   }
 
+  // Sem volta: só some da tela depois da resposta.
+  async function removeImage(attachmentId) {
+    const result = await callAction(deleteAttachment, { boardId, cardId, attachmentId });
+    if (result.ok) changeImages((list) => list.filter(({ id }) => id !== attachmentId));
+    return result;
+  }
+
+  // Os links das imagens vencem em 1 hora. Troca só os links, sem mexer no resto da tela.
+  // Várias miniaturas vencem juntas: todas esperam a mesma leitura.
+  const renewing = useRef(null);
+  function renewImages() {
+    renewing.current ??= readRoute(`/quadros/${boardId}/cards/${cardId}`)
+      .catch(() => ({ status: "error" }))
+      .then((result) => {
+        renewing.current = null;
+        if (result.status !== "ready") return false;
+        const urls = new Map(result.images.map(({ id, url }) => [id, url]));
+        changeImages((list) =>
+          list.map((image) => ({ ...image, url: urls.get(image.id) ?? null })),
+        );
+        return true;
+      });
+    return renewing.current;
+  }
+
   return {
     status: current?.status ?? "loading",
     // "session", "notFound" ou "generic": o texto fica em PartFailure.
     failure: current?.failure,
     checklists: current?.checklists ?? [],
     comments: current?.comments ?? [],
+    images: current?.images ?? [],
+    imageUploads,
     drafts,
     // Item que acabou de voltar: ele recebe o foco ao aparecer.
     restoredId: current?.restoredId ?? null,
@@ -296,5 +338,7 @@ export function useCardParts({ boardId, cardId }) {
     addComment,
     editComment,
     removeComment,
+    removeImage,
+    renewImages,
   };
 }

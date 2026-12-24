@@ -21,6 +21,7 @@ const actions = vi.hoisted(() =>
 );
 vi.mock("@/actions/checklists", () => actions);
 vi.mock("@/actions/comments", () => ({}));
+vi.mock("@/actions/attachments", () => ({}));
 vi.mock("@/actions/cards", () => ({}));
 vi.mock("@/actions/columns", () => ({}));
 vi.mock("next/navigation", async (original) => ({

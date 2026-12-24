@@ -64,7 +64,7 @@ export default function Comments({ parts }) {
     );
   }
 
-  if (parts.status === "error") return <PartFailure parts={parts} what="comentários" />;
+  if (parts.status === "error") return <PartFailure parts={parts} what="os comentários" />;
 
   return (
     <div ref={rootRef} className={styles.root}>

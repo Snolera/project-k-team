@@ -150,7 +150,7 @@ it("as setas trocam de parte e levam o foco para ela", async () => {
   await openPix();
 
   await user.click(screen.getByRole("button", { name: "Ir para Detalhes" }));
-  expect(screen.getByText("2 de 4")).toBeInTheDocument();
+  expect(screen.getByText("2 de 5")).toBeInTheDocument();
   await waitFor(() => expect(screen.getByRole("group", { name: "Detalhes" })).toHaveFocus());
 
   await user.click(screen.getByRole("button", { name: "Voltar para Descrição" }));

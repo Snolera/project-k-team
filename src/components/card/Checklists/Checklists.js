@@ -96,7 +96,7 @@ export default function Checklists({ parts }) {
     );
   }
 
-  if (parts.status === "error") return <PartFailure parts={parts} what="checklists" />;
+  if (parts.status === "error") return <PartFailure parts={parts} what="os checklists" />;
 
   return (
     <div ref={rootRef} className={styles.root}>
