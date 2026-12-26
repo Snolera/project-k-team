@@ -160,5 +160,3 @@ A meta é a WCAG 2.2, nível AA:
 ## Autor
 
 Projeto pessoal de **Yuri Santana** ([@Snolera](https://github.com/Snolera)).
-
-Requisitos, regras de negócio e decisões do projeto estão na [documentação técnica](Documentacao-Tecnica-v2.md).
